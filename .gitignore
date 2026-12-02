@@ -92,3 +92,9 @@ credentials.json
 *credentials*.json
 !*credentials*.example.json
 
+# Secrets (baseline leak protection)
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.kdbx
