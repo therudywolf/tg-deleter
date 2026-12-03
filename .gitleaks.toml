@@ -1,27 +1,20 @@
-title = "therudywolf workspace gitleaks"
+title = "tg-deleter gitleaks"
+
+# Default ruleset plus two rules for what this app actually handles.
+# No allowlist on purpose: nothing in the repo is expected to look like a secret.
+# If a test fixture ever has to, allowlist that one path, not a word.
 
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Examples, docs, and known-safe patterns"
-paths = [
-  '''\.env\.example$''',
-  '''\.env\..*\.example$''',
-  '''\.env\.sample$''',
-  '''\.env\.secret\.example$''',
-  '''\.env\.local\.example$''',
-  '''\.env\.mesh\.example$''',
-  '''\.env\.prod\.example$''',
-  '''\.secrets\.baseline$''',
-  '''secrets\.h\.example$''',
-  '''\.gitleaks\.toml$''',
-  '''_security-templates/''',
-  '''_git-history-backups-''',
-]
-regexes = [
-  '''(?i)(example|changeme|placeholder|your_|redacted|dummy|sample|xxxxxxxx)''',
-  '''ghp_xxxxxxxx''',
-  '''BOT_TOKEN=\s*$''',
-  '''TELEGRAM_BOT_TOKEN=\s*$''',
-]
+[[rules]]
+id = "telegram-api-hash"
+description = "Telegram api_hash (32 hex chars) assigned to a key named api_hash"
+regex = '''(?i)api[_-]?hash["']?\s*[:=]\s*["']?[0-9a-f]{32}\b'''
+keywords = ["api_hash", "api-hash", "apihash"]
+
+[[rules]]
+id = "telegram-session-string"
+description = "Exported Pyrogram or Telethon session string"
+regex = '''(?i)session[_-]?string["']?\s*[:=]\s*["']?[A-Za-z0-9_\-+/=]{100,}'''
+keywords = ["session_string", "session-string", "sessionstring"]

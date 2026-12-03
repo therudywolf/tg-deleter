@@ -1,14 +1,24 @@
-# Credentials & local configs
+# Secrets and local configuration: never in git.
+# api_id/api_hash live in api_config.json; sessions give full access to an account.
+api_config.json
+config.json
+accounts.json
+current_account.json
+accounts_profiles.json
 .env
 .env.*
 !.env.example
-config.json
-api_config.json
-accounts_profiles.json
-accounts.json
-current_account.json
+credentials*.json
+secrets.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+id_ed25519*
 
-# Telegram sessions & databases
+# Telegram sessions and databases
 *.session
 *.session-journal
 *.session-wal
@@ -18,83 +28,53 @@ current_account.json
 *.sqlite3
 *.db
 
-# Build artifacts
-build/
-dist/
-*.spec
-TGDeleter.exe
-
-# Python bytecode & caches
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-.coverage
-htmlcov/
-.mypy_cache/
-.ruff_cache/
-*.egg-info/
-
-# Scan caches, window state & action journal
+# Data the app writes next to itself: caches, window state, ban/invite journals, avatars
 scan_cache.json
 scan_cache_*.json
 window_state.json
 member_actions_*.jsonl
+temp/
 
-# Virtual environments
+# Logs (DEBUG level: chat titles, ids, own username, local paths). Rotated copies end in .1, .2, .3
+*.log
+*.log.*
+*_out.txt
+cli_*.txt
+gui_*.txt
+
+# Exports (private chat history). The app names the folder TG_Deleter_export_<session>_<time>
+exports/
+TG_Deleter_export_*/
+messages.jsonl
+messages.html
+manifest.json
+
+# Build artifacts
+build/
+dist/
+*.spec
+*.exe
+
+# Python bytecode, caches, virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
 venv/
 .venv/
 env/
 
-# Exports & temp files
-exports/
-TG_Deleter_export_*/
-temp/
-*.tmp
-
-# Logs
-*.log
-*_out.txt
-cli_*.txt
-gui_*.txt
-run_cli_check.txt
-
-# IDE / editor
+# Editors, OS, local agent tooling
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-
-# --- secrets (security baseline; do not commit real credentials) ---
-.env
-.env.*
-!.env.example
-!.env.*.example
-!.env.sample
-!.env.secret.example
-!.env.local.example
-!.env.mesh.example
-!.env.prod.example
-*.pem
-*.key
-!**/*public*.pem
-!**/apk_public.pem
-!**/debian_public.pem
-!**/usign_public.key
-id_rsa
-id_ed25519
-secrets.h
-!secrets.h.example
-docker.db.env
-.secrets/
-credentials.json
-*credentials*.json
-!*credentials*.example.json
-
-# Secrets (baseline leak protection)
-*.p12
-*.pfx
-id_rsa*
-id_ed25519*
-*.kdbx
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
