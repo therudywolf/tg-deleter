@@ -39,7 +39,7 @@ Deleted messages cannot be restored. Telegram may limit an account that invites 
 
 ## Quick start
 
-Needs Python 3.10 or newer and an `api_id` / `api_hash` pair. Written and used on Windows. The test suite also ran on Linux (container, xvfb); nothing else was tried by hand there.
+Needs Python 3.10 or newer and an `api_id` / `api_hash` pair. Written and used on Windows. The test suite also passes on Linux (Ubuntu in CI, a Debian container under xvfb); nothing else was tried by hand there.
 
 ```powershell
 git clone https://github.com/therudywolf/tg-deleter.git
@@ -109,7 +109,7 @@ ruff check .
 pytest        # 329 tests, about 2 minutes
 ```
 
-GUI tests share one Tk window and skip themselves without `customtkinter` or a display. The suite writes nothing into the working tree. [The workflow](.github/workflows/tests.yml) runs `ruff` and `pytest` on Python 3.10 and 3.13 under `xvfb-run`, and `gitleaks` scans every push. Changes: [CHANGELOG.md](CHANGELOG.md).
+GUI tests share one Tk window and skip themselves without `customtkinter` or a display. The suite writes nothing into the working tree. [The workflow](.github/workflows/tests.yml) runs `ruff` and `pytest` on Python 3.10 and 3.13 under `xvfb-run`; a second workflow runs `gitleaks` on pushes to `main` and on pull requests. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
