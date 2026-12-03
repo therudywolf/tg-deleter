@@ -88,9 +88,24 @@ class PlacesFrame(ctk.CTkFrame):
             width=160,
         )
         self.depth_combo.pack(side="left", padx=PAD_SM)
-        self._depth_hint = ctk.CTkLabel(scan_inner, text="Макс. своих сообщений в одном чате (меньше — быстрее скан)", font=font(11), text_color="gray")
+        self._depth_hint = ctk.CTkLabel(
+            scan_inner,
+            text="Сколько ваших самых свежих сообщений брать из каждого чата, как бы глубоко в истории они ни лежали",
+            font=font(11), text_color="gray",
+        )
         self._depth_hint.pack(anchor="w", pady=(2, 0))
-        bind_tooltip(self.depth_combo, "Максимум ваших сообщений в каждом чате. Меньше значение — быстрее скан и меньше нагрузка на API.")
+        self._scope_hint = ctk.CTkLabel(
+            scan_inner,
+            text="Скан смотрит чаты из вашего списка диалогов. Группы, из которых вы вышли, в нём не появятся: "
+                 "чтобы почистить такую, вступите в неё снова.",
+            font=font(11), text_color="gray", justify="left", anchor="w", wraplength=720,
+        )
+        self._scope_hint.pack(anchor="w", pady=(2, 0))
+        bind_tooltip(
+            self.depth_combo,
+            "Берутся самые свежие N ваших сообщений в каждом чате, на какой бы глубине истории они ни лежали: "
+            "Telegram сам отбирает ваши. «Без ограничения» собирает все: дольше, но полнее.",
+        )
 
         # Кнопки действий: основная + вторичные
         actions_row = ctk.CTkFrame(self, fg_color="transparent")
@@ -384,7 +399,8 @@ class PlacesFrame(ctk.CTkFrame):
         if self.places:
             msg = "По выбранным фильтрам чатов не найдено.\nИзмените раздел или поиск."
         else:
-            msg = "Чатов с вашими сообщениями не найдено.\nНажмите «Сканировать» или «Обновить из кэша»."
+            msg = ("Чатов с вашими сообщениями не найдено.\nНажмите «Сканировать» или «Обновить из кэша».\n"
+                   "Группы, из которых вы вышли, в списке диалогов не видны.")
         ctk.CTkLabel(empty, text=msg, font=font(14), text_color="gray", justify="center").pack(expand=True)
         self._update_counter(visible=0)
 

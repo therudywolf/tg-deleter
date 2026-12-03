@@ -796,9 +796,71 @@ async def _filter_owned_message_ids(client: Client, cid: int, message_ids: list[
     return owned
 
 
+# ---------- Свои сообщения через серверный поиск ----------
+
+# messages.search отдаёт до 100 результатов за запрос.
+_SEARCH_PAGE = 100
+# Пауза между чатами при скане через поиск: запрос лёгкий, ждать по 2 с на каждый диалог незачем.
+_SCAN_PROBE_DELAY_MIN = 0.4
+
+
+class _SearchUnavailable(Exception):
+    """Серверный поиск своих сообщений не сработал: чат придётся обойти по истории."""
+
+
+def _can_search_own(client, chat=None) -> bool:
+    """
+    Серверный фильтр «только мои» (messages.search с from_id) годится для групп, супергрупп и личек и не зависит
+    от того, сколько написали другие. У постов широковещательного канала человека-отправителя нет: фильтр их
+    не увидит, для канала остаётся обход истории.
+    """
+    if getattr(client, "search_messages", None) is None:
+        return False
+    if chat is not None and _is_channel_chat_type(chat):
+        return False
+    return True
+
+
+async def _collect_own(client, cid, limit, pause_event=None, stop_event=None, offset=0) -> list:
+    """
+    Свои сообщения чата с сервера, от новых к старым, начиная с позиции offset. limit=None — все.
+    Ждёт FloodWait и продолжает с того же места; при остановке отдаёт то, что успело прийти.
+    Бросает _SearchUnavailable, если Telegram отказал по другой причине.
+    """
+    collected = []
+    while True:
+        remaining = 0 if limit is None else limit - len(collected)
+        if limit is not None and remaining <= 0:
+            return collected
+        if _is_stopped(stop_event) or not await _wait_if_paused(pause_event, stop_event):
+            return collected
+        try:
+            async for message in client.search_messages(
+                cid, from_user="me", offset=offset + len(collected), limit=remaining
+            ):
+                collected.append(message)
+                if _is_stopped(stop_event):
+                    return collected
+            return collected
+        except FloodWait as e:
+            log.warning("FloodWait при поиске своих сообщений в %s: ждём %s сек", cid, e.value)
+            if not await _sleep_responsive(e.value, pause_event, stop_event):
+                return collected
+        except (AttributeError, TypeError) as e:
+            # Так выглядит переезд API Pyrogram: это баг, а не «своих сообщений нет».
+            log.exception("search_messages сломался: %s", e)
+            raise _SearchUnavailable(str(e)) from e
+        except Exception as e:
+            log.warning("Поиск своих сообщений в %s не удался: %s", cid, e)
+            raise _SearchUnavailable(str(e)) from e
+
+
 async def scan_chat(cid: int, pause_event=None, stop_event=None) -> list[tuple[int, str, str]]:
     """
     Сканирует один чат и возвращает список своих сообщений: [(message_id, preview, date_str), ...].
+
+    Сначала серверный фильтр по отправителю: он находит свои сообщения на любой глубине истории. Если он
+    ничего не дал (у постов канала нет отправителя-человека) или отказал, обходим историю, как раньше.
     """
     log.debug("scan_chat: chat_id=%s", cid)
     result = []
@@ -807,6 +869,17 @@ async def scan_chat(cid: int, pause_event=None, stop_event=None) -> list[tuple[i
     client = get_app()
     if not client:
         return result
+    if _can_search_own(client):
+        try:
+            found = await _collect_own(client, cid, scan_limit or None, pause_event, stop_event)
+            for message in found:
+                if await check_if_mine(message):
+                    result.append((message.id, make_preview(message), _message_date_str(message)))
+            if result or _is_stopped(stop_event):
+                log.debug("scan_chat done (search): chat_id=%s found=%s", cid, len(result))
+                return result
+        except _SearchUnavailable:
+            result = []
     while True:
         try:
             async for message in client.get_chat_history(cid, **kwargs):
@@ -828,6 +901,43 @@ async def scan_chat(cid: int, pause_event=None, stop_event=None) -> list[tuple[i
     return result
 
 
+async def _scan_history_for_own(client, cid, title, max_my_messages_per_chat, pause_event=None, stop_event=None) -> list:
+    """
+    Запасной путь: читаем историю чата и отбираем свои сообщения на клиенте (так скан работал раньше).
+    Нужен для каналов, где у постов нет отправителя-человека, и на случай, если серверный поиск отказал.
+    """
+    # Ограничиваем объём истории на чат, чтобы снизить число GetHistory и FloodWait
+    if max_my_messages_per_chat is not None:
+        chat_limit = max(100, max_my_messages_per_chat * 15)
+        kwargs = {"limit": chat_limit}
+    else:
+        kwargs = {"limit": get_scan_limit()} if get_scan_limit() else {}
+    messages = []
+    while True:
+        try:
+            async for message in client.get_chat_history(cid, **kwargs):
+                if _is_stopped(stop_event) or not await _wait_if_paused(pause_event, stop_event):
+                    break
+                try:
+                    if await check_if_mine(message):
+                        preview = make_preview(message)
+                        date_str = _message_date_str(message)
+                        messages.append((message.id, preview, date_str))
+                        if max_my_messages_per_chat is not None and len(messages) >= max_my_messages_per_chat:
+                            break
+                except Exception:
+                    pass
+            break
+        except FloodWait as e:
+            log.warning("FloodWait при скане «%s»: ждём %s сек", title[:30], e.value)
+            if not await _sleep_responsive(e.value, pause_event, stop_event):
+                break
+        except Exception as e:
+            log.warning("Пропуск диалога %s: %s", title[:30], e)
+            break
+    return messages
+
+
 async def scan_all_dialogs(
     include_groups: bool = True,
     include_channels: bool = True,
@@ -842,7 +952,10 @@ async def scan_all_dialogs(
     Обходит все диалоги, в каждом ищет свои сообщения.
     progress_callback(place) — при нахождении места с сообщениями.
     dialog_progress_callback(n, title, count=None) — в начале диалога (без count) и после обработки (count=0 или число сообщений).
-    max_my_messages_per_chat: если задано, в каждом чате собирать не более N своих и ограничивать объём истории (меньше FloodWait).
+    max_my_messages_per_chat: сколько самых свежих своих сообщений брать из каждого чата (None — все).
+    Группы, супергруппы и личные чаты опрашиваются серверным фильтром «только мои»: запрос на чат один-два, и
+    сообщение находится на любой глубине истории. Каналы и чаты, где поиск отказал, обходятся по истории.
+    Видны только чаты из списка диалогов: группы, из которых вы вышли, в нём не появятся.
     stop_event: если передан и is_set(), скан прерывается, возвращается текущий places.
     """
     log.debug("scan_all_dialogs start (groups=%s channels=%s private=%s max_per_chat=%s)", include_groups, include_channels, include_private, max_my_messages_per_chat)
@@ -879,35 +992,24 @@ async def scan_all_dialogs(
 
         cid = chat.id
         type_str = _chat_type_str(chat)
-        # Ограничиваем объём истории на чат, чтобы снизить число GetHistory и FloodWait
-        if max_my_messages_per_chat is not None:
-            chat_limit = max(100, max_my_messages_per_chat * 15)
-            kwargs = {"limit": chat_limit}
-        else:
-            kwargs = {"limit": get_scan_limit()} if get_scan_limit() else {}
-        messages = []
-        while True:
+        messages = None
+        used_search = False
+        if _can_search_own(client, chat):
+            cap = max_my_messages_per_chat if max_my_messages_per_chat is not None else (get_scan_limit() or None)
             try:
-                async for message in client.get_chat_history(cid, **kwargs):
-                    if _is_stopped(stop_event) or not await _wait_if_paused(pause_event, stop_event):
-                        break
+                found = await _collect_own(client, cid, cap, pause_event, stop_event)
+                messages = []
+                for message in found:
                     try:
                         if await check_if_mine(message):
-                            preview = make_preview(message)
-                            date_str = _message_date_str(message)
-                            messages.append((message.id, preview, date_str))
-                            if max_my_messages_per_chat is not None and len(messages) >= max_my_messages_per_chat:
-                                break
+                            messages.append((message.id, make_preview(message), _message_date_str(message)))
                     except Exception:
                         pass
-                break
-            except FloodWait as e:
-                log.warning("FloodWait при скане «%s»: ждём %s сек", title[:30], e.value)
-                if not await _sleep_responsive(e.value, pause_event, stop_event):
-                    break
-            except Exception as e:
-                log.warning("Пропуск диалога %s: %s", title[:30], e)
-                break
+                used_search = True
+            except _SearchUnavailable:
+                messages = None
+        if messages is None:
+            messages = await _scan_history_for_own(client, cid, title, max_my_messages_per_chat, pause_event, stop_event)
         if messages:
             place = Place(chat_id=cid, title=title, type_str=type_str, messages=messages)
             places.append(place)
@@ -922,8 +1024,10 @@ async def scan_all_dialogs(
                 dialog_progress_callback(n, title, count=len(messages))
             except Exception:
                 pass
-        if get_scan_delay_between_chats() > 0:
-            if not await _sleep_responsive(get_scan_delay_between_chats(), pause_event, stop_event):
+        # Запрос поиска лёгкий: пауза как между запросами экрана «Участники», а не по 2 с на каждый диалог.
+        delay = max(get_delay_sec(), _SCAN_PROBE_DELAY_MIN) if used_search else get_scan_delay_between_chats()
+        if delay > 0:
+            if not await _sleep_responsive(delay, pause_event, stop_event):
                 break
     log.debug("scan_all_dialogs done: всего мест %s", len(places))
     return places
@@ -972,19 +1076,100 @@ async def list_export_dialogs(
     return places
 
 
-async def delete_all_my_in_chat_no_scan(cid: int, progress_callback=None, pause_event=None, stop_event=None) -> int:
+async def _delete_ids_batch(client, cid, ids, pause_event=None, stop_event=None) -> list[int]:
     """
-    Обходит историю чата cid и удаляет каждое своё сообщение по ходу (без предварительного списка).
-    progress_callback(count) — вызывается каждые 10 удалённых сообщений.
-    Возвращает количество удалённых.
+    Удаляет уже проверенные id одной пачкой (до 100 за запрос), пережидает FloodWait.
+    Если пачка не прошла, пробует по одному и пропускает то, что не удалилось. Возвращает удалённые id.
     """
-    log.debug("delete_all_my_in_chat_no_scan: chat_id=%s", cid)
+    while True:
+        if _is_stopped(stop_event) or not await _wait_if_paused(pause_event, stop_event):
+            return []
+        try:
+            await client.delete_messages(cid, ids)
+            return list(ids)
+        except FloodWait as e:
+            log.warning("FloodWait: ждём %s сек", e.value)
+            if not await _sleep_responsive(e.value, pause_event, stop_event):
+                return []
+        except Exception as e:
+            log.warning("Пачка из %s сообщений в %s не удалилась, пробую по одному: %s", len(ids), cid, e)
+            done = []
+            for mid in ids:
+                if _is_stopped(stop_event):
+                    break
+                while True:
+                    try:
+                        await client.delete_messages(cid, mid)
+                        done.append(mid)
+                        break
+                    except FloodWait as e2:
+                        log.warning("FloodWait: ждём %s сек", e2.value)
+                        if not await _sleep_responsive(e2.value, pause_event, stop_event):
+                            return done
+                    except Exception as e3:
+                        log.warning("Не удалось удалить message_id=%s: %s", mid, e3)
+                        break
+                if not await _sleep_responsive(get_delay_sec(), pause_event, stop_event):
+                    break
+            return done
+
+
+async def _delete_own_via_search(client, cid, progress_callback=None, pause_event=None, stop_event=None):
+    """
+    Удаляет свои сообщения чата: страница своих с сервера (100), удаление пачкой, следующая страница.
+    Удалённые поиск больше не отдаёт, поэтому остановленный или оборвавшийся запуск продолжается повторным.
+    Сообщения, которые удалить не вышло, остаются в начале выдачи: их перешагиваем смещением, а не крутимся на них.
+    Возвращает (сколько удалено, итог): "done" — своих больше нет или остановлено, "empty" — поиск с первой
+    страницы ничего не нашёл (канал или сбой: решает вызывающий), "unavailable" — поиск отказал.
+    """
+    deleted = 0
+    skip = 0            # сколько неудалённых сообщений лежит в начале выдачи
+    attempted = set()   # id, которые уже пробовали удалить
+    first = True
+    while True:
+        if _is_stopped(stop_event) or not await _wait_if_paused(pause_event, stop_event):
+            return deleted, "done"
+        try:
+            page = await _collect_own(client, cid, _SEARCH_PAGE, pause_event, stop_event, offset=skip)
+        except _SearchUnavailable:
+            return deleted, "unavailable"
+        if _is_stopped(stop_event):
+            return deleted, "done"
+        if not page:
+            return deleted, ("empty" if first and deleted == 0 and skip == 0 else "done")
+        first = False
+        ids = []
+        for message in page:
+            if message.id in attempted or not await check_if_mine(message):
+                skip += 1
+            else:
+                ids.append(int(message.id))
+        if not ids:
+            if len(page) < _SEARCH_PAGE:
+                return deleted, "done"
+            continue
+        attempted.update(ids)
+        done_ids = await _delete_ids_batch(client, cid, ids, pause_event, stop_event)
+        deleted += len(done_ids)
+        skip += len(ids) - len(done_ids)
+        log.debug("Удалена пачка (no_scan): chat_id=%s удалено=%s из %s, всего %s", cid, len(done_ids), len(ids), deleted)
+        if progress_callback:
+            try:
+                progress_callback(deleted)
+            except Exception:
+                pass
+        if not await _sleep_responsive(get_delay_sec(), pause_event, stop_event):
+            return deleted, "done"
+
+
+async def _delete_own_via_history(client, cid, progress_callback=None, pause_event=None, stop_event=None) -> int:
+    """
+    Запасной путь: обходим историю чата и удаляем каждое своё сообщение по ходу (так «без скана» работало раньше).
+    Нужен для каналов и на случай, если серверный поиск отказал.
+    """
     scan_limit = get_scan_limit()
     kwargs = {"limit": scan_limit} if scan_limit else {}
     count = 0
-    client = get_app()
-    if not client:
-        return count
     while True:
         try:
             async for message in client.get_chat_history(cid, **kwargs):
@@ -1022,8 +1207,31 @@ async def delete_all_my_in_chat_no_scan(cid: int, progress_callback=None, pause_
         except Exception as e:
             log.exception("Ошибка обхода истории (no_scan) chat_id=%s: %s", cid, e)
             break
-    log.debug("delete_all_my_in_chat_no_scan done: chat_id=%s deleted=%s", cid, count)
     return count
+
+
+async def delete_all_my_in_chat_no_scan(cid: int, progress_callback=None, pause_event=None, stop_event=None) -> int:
+    """
+    Удаляет все свои сообщения чата cid без предварительного списка.
+    Свои сообщения берутся с сервера страницами по 100 и удаляются пачками, история чата не читается.
+    Если поиск ничего не нашёл (канал) или отказал, чат обходится по истории, как раньше.
+    progress_callback(count) — после каждой пачки (в обходе по истории — каждые 10 удалённых).
+    Остановленный запуск продолжается повторным. Возвращает количество удалённых.
+    """
+    log.debug("delete_all_my_in_chat_no_scan: chat_id=%s", cid)
+    client = get_app()
+    if not client:
+        return 0
+    total = 0
+    if _can_search_own(client):
+        deleted, status = await _delete_own_via_search(client, cid, progress_callback, pause_event, stop_event)
+        total += deleted
+        if status == "done":
+            log.debug("delete_all_my_in_chat_no_scan done (search): chat_id=%s deleted=%s", cid, total)
+            return total
+    total += await _delete_own_via_history(client, cid, progress_callback, pause_event, stop_event)
+    log.debug("delete_all_my_in_chat_no_scan done: chat_id=%s deleted=%s", cid, total)
+    return total
 
 
 _WINDOWS_RESERVED = frozenset({

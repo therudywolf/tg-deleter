@@ -1078,7 +1078,7 @@ class TestPyrogramApiContract:
         # get_profile_photos переехал в get_chat_photos ещё в Pyrogram 2.x —
         # промах ловился общим except и оставлял сайдбар без аватарок.
         for name in ("get_chat_photos", "download_media", "get_dialogs", "get_chat_history",
-                     "get_common_chats", "get_chat_member", "ban_chat_member",
+                     "search_messages", "get_common_chats", "get_chat_member", "ban_chat_member",
                      "unban_chat_member", "add_chat_members"):
             assert hasattr(Client, name), f"Pyrogram больше не отдаёт Client.{name}"
 

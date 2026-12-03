@@ -207,6 +207,15 @@ class FakeClient:
 
         return gen()
 
+    def search_messages(self, chat_id, query="", offset=0, filter=None, limit=0, from_user=None):
+        """Серверный фильтр «только мои»: скан групп и личек идёт через него, каналов — по истории."""
+        async def gen():
+            if offset == 0:
+                yield FakeMessage(10)
+                yield FakeMessage(11)
+
+        return gen()
+
     async def get_messages(self, chat_id, message_ids):
         return [FakeMessage(mid) for mid in message_ids]
 
