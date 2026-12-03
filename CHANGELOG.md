@@ -5,7 +5,10 @@ All notable changes to TG Deleter are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0-beta.1] — 2026-08-21
+## [0.9.0-beta.1] — 2026-12-03
+
+First public release. The code below was finished on 2026-08-21; the Security and Documentation
+entries are release preparation.
 
 ### Added
 - **Участники screen**: find a person by `@username`, numeric ID, phone, or `t.me`
@@ -101,6 +104,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Version aligned to `0.9.0-beta.1` across `VERSION`, `core.py`, `ui/__init__.py`, and `pyproject.toml`
+- `pytest-asyncio` loop scope is set in `pyproject.toml` (drops its deprecation warning); the build
+  requires `setuptools>=77`, which the SPDX `license` string needs
+- Project URLs and package description follow the repository name `tg-deleter`
+
+### Security
+- Test fixtures, comments and the CLI prompt use synthetic names, chat titles and ids only
+- `.gitignore` also covers rotated log files (`tg_deleter.log.1` to `.3`, which hold chat titles and
+  ids), `*.exe` and the export file names; `.dockerignore` covers the ban and invite journal and logs
+- `.gitleaks.toml` adds rules for a Telegram `api_hash` and for session strings, and has no allowlist
+- `SECURITY.md` in English and Russian: private reporting and what the app stores on disk
+
+### Documentation
+- README in English and Russian (`README.ru.md`), each statement checked against the code
+- `docs/STATUS.md` with the pre-publication checklist
+- CONTRIBUTING: pre-commit setup and the privacy rule for fixtures
 
 ## [0.8.0-beta.1] — 2026-05-29
 
@@ -186,7 +204,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - No hardcoded credentials in source code; all API keys loaded from config files
-- All git history verified clean of sensitive data
 - Session files and API configs properly excluded via `.gitignore`
 - Improved path traversal protection in session name validation
 
@@ -212,4 +229,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-**Security Notice**: If you believe you have committed a real Telegram API hash, session file, or personal data to a public fork of this repository, please revoke or rotate the affected credentials immediately and contact the maintainers.
+**Security Notice**: If you committed a real Telegram session file, `api_hash` or personal data to a fork of this repository, end the session in Telegram (Settings, Devices) and report it as described in [SECURITY.md](SECURITY.md).

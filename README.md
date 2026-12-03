@@ -1,136 +1,120 @@
 # tg-deleter
 
-Desktop tool (formerly TG-Deleter) to find and delete your own Telegram messages across multiple accounts and to archive whole chats (text and media) to disk. Everything runs locally: API credentials and session files stay on your machine, exported chats are written to a folder you pick. Python 3.10+, Windows and Linux, AGPL-3.0-only. Current state: [docs/STATUS.md](docs/STATUS.md).
+**English** · [Русский](README.ru.md)
+
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/therudywolf/tg-deleter?include_prereleases)](https://github.com/therudywolf/tg-deleter/releases)
+[![Tests](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml/badge.svg)](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml)
+
+Desktop app for your own Telegram accounts: deletes your messages, removes a person from the chats you share with them, saves chats to disk. Python, CustomTkinter and Pyrogram; the interface is in Russian. A terminal mode handles one chat. Everything runs on your PC and talks to Telegram only. Not affiliated with Telegram.
 
 ## What it does
 
-- Multi-account: switch between Pyrogram sessions on the fly; per-account avatar, profile and scan cache.
-- Scan: finds only your messages across groups, channels and private chats, with depth limits to keep the API happy.
-- Deletion: ownership is re-checked right before every delete; batches of up to 100 messages per request. Delete by message, by chat, "everything except this one", or skip-scan for huge histories.
-- Member management: remove a person from every chat where you have the rights, or add them to the chats you tick. Find them by `@username`, ID, phone or `t.me` link. Where your rights fall short, the app finds the admins who can remove them and links to their DMs.
-- Streaming export: selected chats go to `messages.jsonl`, `messages.html`, optional `media/` and a `manifest.json` summary; large chats never need to fit in memory.
-- Background mode: closing the window keeps the app running in the system tray (reopen or quit from the tray menu).
-- Live control: pause or stop any scan, delete or export; FloodWait countdowns show in the status bar.
-- Theming and hotkeys: Dark / Light / System; `Ctrl+S` scan, `Esc` stop, `F5` refresh cache.
-- CLI mode: headless login and per-chat cleanup for scripts and Docker.
+- **Accounts.** Several Pyrogram sessions in one window, switched from the sidebar. Each account has its own profile, scan cache and ban journal. Login is phone, code, then the 2FA password if one is set.
+- **Scan.** Lists the chats (groups, channels, private) where you wrote something. By default it stops after 10 of your messages per chat; the other options are 50 and no limit. A scan result can be saved as CSV or JSON.
+- **Delete.** Selected messages, everything in the open chat, everything in all other scanned chats (the open one stays), or a no-scan run that walks the history and deletes as it goes. You can filter by text and by a `YYYY-MM-DD` date range. Deletion goes in batches of up to 100 messages per request. Before each batch the app fetches those messages again and drops any that are not provably yours.
+- **Members.** Find a person by `@username`, numeric ID, `+phone` or `t.me` link, then:
+  - remove them from the chats you share, with or without a ban. Quick search asks Telegram for the common chats and pages through all of them; the full search also walks every dialog;
+  - for chats where you lack the rights, list the admins who have them; one click opens a DM with each;
+  - undo the bans you set, from a per-account journal (`member_actions_<session>.jsonl`);
+  - add them to the groups and channels you tick.
+
+  Every run shows the affected chats first. A ban, or more than 5 chats, needs a tick in the confirmation. Failed chats can be retried on their own.
+- **Export.** Selected chats are written to disk as they are read, so a large chat never has to fit in memory. Each run makes a `TG_Deleter_export_<session>_<time>/` folder with one `manifest.json` and, per chat, `messages.jsonl`, `messages.html` (newest first) and `media/`. Media is optional, by kind: photos, videos, files, audio/voice, stickers/GIF, other. 1 to 6 chats run in parallel (default 2).
+- **Control.** Pause and Stop work in every long run; FloodWait waits are shown in the status bar. `Ctrl+S` starts a scan, `Esc` stops, `F5` refreshes the cache. Theme: Dark, Light or System.
+- **Tray.** The close button hides the window to the system tray and keeps the worker connected. «Выход» in the tray menu or in the sidebar quits. Without a tray backend, the close button quits.
+- **CLI.** `login <session>` and a terminal menu for one chat: scan, delete by ID, delete all, delete without a scan.
+
+## What is not here
+
+- **No keys.** The repo and the `.exe` carry no `api_id` or `api_hash`. You create your own app at <https://my.telegram.org/apps> and enter the values on first start. They go to `api_config.json` next to the program, in plain text.
+- **No telemetry.** The code makes no network calls except Pyrogram's connection to Telegram. A `t.me` link is handed to your browser or Telegram client.
+- **Nothing local in git.** The app writes these next to itself, and all of them are in `.gitignore`: `api_config.json`, `config.json`, `accounts_profiles.json`, `*.session`, `scan_cache_<session>.json`, `window_state.json`, `member_actions_<session>.jsonl`, `temp/`, `tg_deleter.log` with its rotated copies (DEBUG level: chat titles, ids, your username, local paths), and the export folders.
+
+A `.session` file is a login: whoever has it controls the account. If one leaks, end that session in Telegram (Settings, Devices). More in [SECURITY.md](SECURITY.md).
+
+## Use with care
+
+Deleted messages cannot be restored. Telegram may limit an account that invites people in bulk, and adding a person works only if their privacy settings allow it. The «Участники» screen asks for confirmation and spaces its requests (at least 0.5 s between removals, 1 s between invites), but the account stays your responsibility. Follow Telegram's [API Terms of Service](https://core.telegram.org/api/terms).
 
 ## Quick start
 
-Requirements: Python 3.10+ and Telegram API credentials (`api_id` / `api_hash`) from <https://my.telegram.org/apps>.
+Needs Python 3.10 or newer and an `api_id` / `api_hash` pair. Written and used on Windows. The test suite also ran on Linux (container, xvfb); nothing else was tried by hand there.
 
-| OS | What to run |
-|----|-------------|
-| Windows | `run.bat` |
-| Linux / macOS | `python script.py` (after the manual setup below) |
+```powershell
+git clone https://github.com/therudywolf/tg-deleter.git
+cd tg-deleter
+.\run.bat
+```
 
-`run.bat` creates a virtual environment, installs dependencies and launches the GUI. On launch open «Настройки», paste `api_id` / `api_hash`, then add an account from the left sidebar.
+`run.bat` creates `venv\`, installs `requirements.txt` and starts the GUI. On first start open «Настройки», enter `api_id` and `api_hash`, press «Сохранить», then add an account in the sidebar.
 
-Manual setup:
+Other systems, or by hand:
 
 ```bash
 python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # Linux / macOS
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp api_config.example.json api_config.json
 python script.py
 ```
 
-Optional, much faster Telegram crypto (prebuilt wheel on most platforms): `pip install TgCrypto`.
+Optional, faster Telegram crypto: `pip install TgCrypto`.
 
-## Background mode
-
-The close button (x) does not quit: the app minimizes to the system tray and the worker stays connected, so long scans, deletions and exports keep running. Tray menu: «Открыть» restores the window, «Выход» quits. The sidebar «Выход» button also quits fully.
-
-## Members: remove from chats, add to chats
-
-Open «Участники» in the sidebar and find the person by `@username`, numeric ID, `+phone` or `t.me/...` link.
-
-«Удалить из чатов». Search mode:
-
-| Mode | What it does |
-|----|-------------|
-| «Общие чаты (быстро)» | asks Telegram for your chats in common with that person, walking every page |
-| «Все диалоги (долго)» | starts from the common chats, then walks every remaining dialog; thorough, but slow and FloodWait-prone |
-
-Every chat found gets a row with the person's status, your status and whether removal is possible. Chats where you can act are ticked automatically; the rest show the reason (no admin rights, target is an admin or the owner) and stay unticked, though you can tick them by hand and let Telegram decide. «Забанить, чтобы не вернулся» is on by default; untick it to kick without a ban so the person can rejoin via an invite link.
-
-«Кто может удалить». For chats where you lack rights, the app collects their administrators (Telegram shows admin lists to plain members too) and reports people rather than chats; one admin typically covers dozens of chats. Each row opens a private chat in one click, «Копировать список» copies the list as text.
-
-«Снять бан». Every removal and invite is written to a per-account journal, so this mode lists the bans you set and never lifted and undoes them. With nobody selected it shows every ban still standing, whose it is and when it happened. A basic group has no ban to lift; the row says so.
-
-Whatever the mode, the confirmation lists the affected chats in full, a ban or any batch over five chats needs explicit acknowledgement, one strip shows stage, counter, elapsed time and estimate, and failures can be retried on their own with one button.
-
-«Добавить в чаты». «Загрузить чаты» loads all your groups, supergroups and channels; filter or search by title, tick the ones you want, press «Добавить в выбранные».
-
-Both operations run one chat at a time with a delay, honour Pause / Stop, wait out FloodWait and finish with a per-chat report, including Telegram's reason for every refusal. Adding people is subject to their privacy settings, and mass invites can get an account limited by Telegram's anti-spam.
-
-## Export
-
-1. Open «Экспорт» in the sidebar.
-2. «Загрузить список» fetches all dialogs (no history scan needed).
-3. Pick which media to download: photos, videos, files, audio/voice, stickers/GIFs, other.
-4. Filter or search and tick one or more chats.
-5. «Запустить бекап выбранных» and choose an output folder.
-
-A timestamped `TG_Deleter_export_*` folder is created per run, with `messages.jsonl`, `messages.html`, optional `media/` and `manifest.json` for each chat. Exports can contain private data; do not put them in the repo root.
-
-## CLI mode
-
-```bash
-python script.py login my_account            # interactive phone + code login
-python script.py cli --chat-id -1001234567890
-```
-
-## Docker (CLI only)
-
-```bash
-docker build -t tg-deleter .
-docker run -it -v $(pwd):/app tg-deleter login my_account
-docker run -it -v $(pwd):/app tg-deleter cli --chat-id -1001234567890
-```
-
-The volume mount preserves session files and configs between runs.
-
-## Build a Windows .exe
+### Windows .exe
 
 ```powershell
 .\build.ps1
 ```
 
-The script bootstraps a venv, installs dependencies and PyInstaller, generates the app icon if needed and produces a single windowed `TGDeleter.exe` in the project root (tray support and bundled icon). Build artifacts, sessions, configs, caches and exports are gitignored.
+Creates `venv\`, installs the requirements and PyInstaller, and writes a single windowed `TGDeleter.exe` (about 24 MB, icon and tray included) to the project root. Release builds are attached to [Releases](https://github.com/therudywolf/tg-deleter/releases) with a SHA-256 sum. The `.exe` is not code-signed, so SmartScreen or an antivirus may warn. It keeps its config, sessions and log in its own folder: put it somewhere you can write, not in `Program Files`.
 
-## Project structure
+### CLI and Docker
+
+```bash
+python script.py login my_account            # phone and code in the terminal
+python script.py cli --chat-id -1001234567890
+```
+
+The CLI reads `api_config.json`; create it first: `cp api_config.example.json api_config.json` and fill in `api_id` and `api_hash`. The same two commands run in Docker (CLI only). The image holds code and dependencies, no data; the repo folder is mounted over `/app`, so `api_config.json` and the sessions survive between runs:
+
+```bash
+docker build -t tg-deleter .
+docker run -it -v "$(pwd):/app" tg-deleter login my_account
+docker run -it -v "$(pwd):/app" tg-deleter cli --chat-id -1001234567890
+```
+
+## Repository layout
 
 ```
-core.py            Telegram logic: config, scan, delete, streaming export
-script.py          Entry point: GUI by default, `cli` / `login` subcommands
-gui.py             Thin re-export of ui.app.run_gui
-ui/                CustomTkinter GUI
-  app.py           Main window, queue dispatch, tray / background mode
+core.py            Telegram logic: config, scan, delete, members, export
+script.py          Entry point: GUI by default, `cli` and `login` subcommands
+gui.py             Re-export of ui.app.run_gui
+ui/                CustomTkinter interface
+  app.py           Main window, queue dispatch, tray and background mode
   worker.py        Background asyncio + Pyrogram thread
-  tray.py          System-tray icon (pystray)
-  *_frame.py       Screens: chats, posts, export, members, settings, sidebar
-  admins_dialog.py Who-can-remove window with one-click links to their DMs
-  confirm_dialog.py Confirmation that lists the affected chats
-  progress_strip.py Stage, counter, elapsed time and estimate in one strip
-assets/            App icon + generator (make_icon.py)
-tests/             pytest suite: core logic + GUI (conftest.py isolates the data dir)
+  *_frame.py       Screens: chats, messages, export, members, settings, sidebar
+  *_dialog.py      Login, confirmation, "who can remove"
+  progress_strip.py  One strip for stage, counter, time and estimate
+assets/            App icon and its generator (make_icon.py)
+tests/             pytest suite; conftest.py points the app's data folder at a temp dir
+build.ps1, build_exe.py   Windows .exe build (PyInstaller)
+run.bat            Windows launcher
 ```
 
 ## Checks
 
 ```bash
 pip install -e ".[dev]"
-pytest
+ruff check .
+pytest        # 329 tests, about 2 minutes
 ```
 
-The suite covers `core.py` logic plus the GUI: the «Участники» screen and the main window's worker-message dispatch. GUI tests need `customtkinter` and a display; without either they skip themselves. Nothing in the suite writes to the working tree: `tests/conftest.py` points the app's data directory at a temporary folder. The workflow in `.github/workflows` runs the suite on Python 3.10 and 3.13 under `xvfb-run`; Actions are not paid for private repos, so run it locally.
-
-## Not in git
-
-Credentials, session databases, caches and exports stay local and are gitignored. Never attach them to issues or PRs. If an API hash or `.session` file is ever exposed, rotate it. See [SECURITY.md](SECURITY.md).
+GUI tests share one Tk window and skip themselves without `customtkinter` or a display. The suite writes nothing into the working tree. [The workflow](.github/workflows/tests.yml) runs `ruff` and `pytest` on Python 3.10 and 3.13 under `xvfb-run`, and `gitleaks` scans every push. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE), 2024-2026 TG Deleter contributors. Contributions: [CONTRIBUTING.md](CONTRIBUTING.md); by contributing you agree your work is licensed under AGPL-3.0-only.
+[AGPL-3.0-only](LICENSE). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md); by contributing you license your work under AGPL-3.0-only.
+
+## Security
+
+See [SECURITY.md](SECURITY.md).
