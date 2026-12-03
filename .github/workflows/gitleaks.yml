@@ -5,8 +5,11 @@ on:
     branches: [main, master]
   pull_request:
 
+# The action lists the commits of a pull request through the API, which needs
+# pull-requests: read; with contents: read alone it fails with a 403 before it scans.
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   gitleaks:
@@ -22,3 +25,7 @@ jobs:
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Same version as the pre-commit hook and the local checks.
+          GITLEAKS_VERSION: 8.30.1
+          # Read-only token: do not try to comment on the pull request.
+          GITLEAKS_ENABLE_COMMENTS: "false"
