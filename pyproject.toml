@@ -4,9 +4,10 @@ version = "0.9.0b1"
 description = "Desktop utility for Telegram: delete your own messages, remove a person from shared chats, export chats to disk"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "AGPL-3.0-only"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
-    {name = "TG Deleter contributors"},
+    {name = "Rudy Wolf"},
 ]
 keywords = ["telegram", "pyrogram", "desktop", "export", "privacy"]
 classifiers = [

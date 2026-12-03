@@ -1,7 +1,8 @@
 
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # TG Deleter - Desktop utility for managing Telegram messages
-# Copyright (C) 2024-2026 TG Deleter Contributors
+# Required Notice: Copyright (c) 2026 Rudy Wolf (https://github.com/therudywolf)
+# Licensed under the PolyForm Noncommercial License 1.0.0; see the LICENSE file.
 
 """
 Generate the TG Deleter app icon (assets/icon.png + assets/icon.ico).
