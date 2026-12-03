@@ -2,11 +2,11 @@
 
 [English](README.md) · **Русский**
 
-[![Лицензия: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
+[![Лицензия: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Релиз](https://img.shields.io/github/v/release/therudywolf/tg-deleter?include_prereleases)](https://github.com/therudywolf/tg-deleter/releases)
 [![Тесты](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml/badge.svg)](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml)
 
-Десктопное приложение для ваших аккаунтов Telegram: удаляет ваши сообщения, выгоняет человека из общих чатов, сохраняет чаты на диск. Python, CustomTkinter и Pyrogram, интерфейс на русском. Один чат можно чистить из терминала. Всё работает на вашем ПК и ходит только в Telegram. К Telegram отношения не имеет.
+Десктопное приложение для ваших аккаунтов Telegram: удаляет ваши сообщения, выгоняет человека из общих чатов, сохраняет чаты на диск. Python, CustomTkinter и Pyrogram, интерфейс на русском. Один чат можно чистить из терминала. Всё работает на вашем ПК и ходит только в Telegram. К Telegram отношения не имеет. Исходники открыты для чтения (source-available), но это не open source: бесплатно использовать можно только некоммерчески.
 
 ## Что умеет
 
@@ -113,7 +113,15 @@ GUI-тесты делят одно окно Tk и пропускаются са�
 
 ## Лицензия
 
-[AGPL-3.0-only](LICENSE). Вклад: [CONTRIBUTING.md](CONTRIBUTING.md); отправляя правки, вы лицензируете их под AGPL-3.0-only.
+[PolyForm Noncommercial License 1.0.0](LICENSE). Исходники открыты для чтения, но лицензия не открытая (это не open source).
+
+Простыми словами:
+
+- Запускать, читать, менять, форкать и передавать другим можно для любых некоммерческих целей: личное использование, учёба, хобби, исследования, а также благотворительные организации, школы и вузы, государственные и общественные исследовательские учреждения.
+- С каждой копией и с вашими изменениями, если вы ими делитесь, сохраняйте текст лицензии и уведомление из [NOTICE](NOTICE): `Required Notice: Copyright (c) 2026 Rudy Wolf (https://github.com/therudywolf)`.
+- Коммерческое использование возможно только с письменного разрешения автора: продавать, встраивать в платный продукт или сервис, использовать для бизнеса компании.
+
+Решает текст в [LICENSE](LICENSE); это краткое пояснение, а не юридическая консультация. У сторонних компонентов свои лицензии: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Вклад: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Безопасность
 

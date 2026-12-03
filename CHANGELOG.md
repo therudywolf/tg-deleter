@@ -107,6 +107,9 @@ entries are release preparation.
 - `pytest-asyncio` loop scope is set in `pyproject.toml` (drops its deprecation warning); the build
   requires `setuptools>=77`, which the SPDX `license` string needs
 - Project URLs and package description follow the repository name `tg-deleter`
+- **Licence: PolyForm Noncommercial 1.0.0** instead of AGPL-3.0-only (source-available, noncommercial use only).
+  `LICENSE` holds the text, `NOTICE` the Required Notice, `THIRD_PARTY_NOTICES.md` lists the bundled components;
+  source headers and `pyproject.toml` follow
 - Workflows use current action versions (Node 20 is gone from GitHub runners); the secret-scan
   workflow needs `pull-requests: read` and pins gitleaks 8.30.1
 

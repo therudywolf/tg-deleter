@@ -26,4 +26,4 @@ Nothing from a real Telegram account goes into the repo, tests and comments incl
 
 ## Licence
 
-By contributing you license your work under AGPL-3.0-only.
+By contributing you license your work under the PolyForm Noncommercial License 1.0.0, like the rest of the project (see [LICENSE](LICENSE)).

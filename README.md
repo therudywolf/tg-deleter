@@ -2,11 +2,11 @@
 
 **English** · [Русский](README.ru.md)
 
-[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/therudywolf/tg-deleter?include_prereleases)](https://github.com/therudywolf/tg-deleter/releases)
 [![Tests](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml/badge.svg)](https://github.com/therudywolf/tg-deleter/actions/workflows/tests.yml)
 
-Desktop app for your own Telegram accounts: deletes your messages, removes a person from the chats you share with them, saves chats to disk. Python, CustomTkinter and Pyrogram; the interface is in Russian. A terminal mode handles one chat. Everything runs on your PC and talks to Telegram only. Not affiliated with Telegram.
+Desktop app for your own Telegram accounts: deletes your messages, removes a person from the chats you share with them, saves chats to disk. Python, CustomTkinter and Pyrogram; the interface is in Russian. A terminal mode handles one chat. Everything runs on your PC and talks to Telegram only. Not affiliated with Telegram. Source-available under the PolyForm Noncommercial License: free for noncommercial use, not open source.
 
 ## What it does
 
@@ -113,7 +113,15 @@ GUI tests share one Tk window and skip themselves without `customtkinter` or a d
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md); by contributing you license your work under AGPL-3.0-only.
+[PolyForm Noncommercial License 1.0.0](LICENSE). The source is available, but this is not an open-source licence.
+
+In plain words:
+
+- You may run, read, change, fork and share it for any noncommercial purpose: personal use, study, hobby projects, research, and use by charities, schools, public research bodies and government institutions.
+- Keep the licence text and the notice from [NOTICE](NOTICE) with every copy and with the changes you share: `Required Notice: Copyright (c) 2026 Rudy Wolf (https://github.com/therudywolf)`.
+- Commercial use needs the author's written permission: selling it, putting it into a paid product or service, using it for a company's business.
+
+[LICENSE](LICENSE) is the text that counts; this summary is not legal advice. Third-party components keep their own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 

@@ -4,7 +4,7 @@
 
 ## Что это
 
-tg-deleter (ранее TG-Deleter): десктопное приложение на Python (CustomTkinter, Pyrogram) для удаления собственных сообщений в Telegram, управления участниками чатов и выгрузки чатов на диск; есть режим CLI и образ Docker (только CLI). Интерфейс на русском, в README английская и русская версии. Версия `0.9.0-beta.1` (`VERSION`, `core.py`, `ui/__init__.py`, `pyproject.toml` как `0.9.0b1`). Репо приватный, ветка `main`, создан на GitHub 17.05.2026. Лицензия AGPL-3.0-only.
+tg-deleter (ранее TG-Deleter): десктопное приложение на Python (CustomTkinter, Pyrogram) для удаления собственных сообщений в Telegram, управления участниками чатов и выгрузки чатов на диск; есть режим CLI и образ Docker (только CLI). Интерфейс на русском, в README английская и русская версии. Версия `0.9.0-beta.1` (`VERSION`, `core.py`, `ui/__init__.py`, `pyproject.toml` как `0.9.0b1`). Репо приватный, ветка `main`, создан на GitHub 17.05.2026. Лицензия PolyForm Noncommercial 1.0.0 (решение владельца 03.12.2026; source-available, не open source).
 
 ## Что проверено (03.12.2026)
 
@@ -18,7 +18,7 @@ tg-deleter (ранее TG-Deleter): десктопное приложение н
 | `.exe` внутри | байты, имена файлов, `co_filename` и строки всех 2964 модулей PYZ просмотрены на `rudywolf`, `C:\Users`, старую почту, реальные имена: совпадений нет (пути относительные) |
 | Docker | образ собирается; `--version` печатает `TG Deleter 0.9.0-beta.1`; `cli` и `login` без `api_config.json` отвечают «Сначала выполните первоначальную настройку…» и выходят с кодом 1; сессий и конфигов в образе нет |
 | gitleaks 8.30.1 | дерево и вся история (`--log-opts=--all`, 32 коммита), конфиг репо и «голый» `useDefault` без allowlist: 0 находок. Новые правила `telegram-api-hash` и `telegram-session-string` на образцах срабатывают, на `api_config.example.json` и коде нет |
-| лицензия | `LICENSE` побайтно равен тексту на gnu.org (SHA-256 совпал); Pyrogram и pystray LGPL-3.0, CustomTkinter MIT, Pillow MIT-CMU, python-dotenv и darkdetect BSD-3: совместимы с AGPL-3.0-only |
+| лицензия | `LICENSE` — текст PolyForm Noncommercial 1.0.0 с polyformproject.org (сверен с каноническим файлом репозитория лицензий, SHA-256 `c0ea4a896d2c8c394b29f9427589996db826cd501c512279ff0ed3ef48fabbe5`), `NOTICE` — строка Required Notice. Код весь авторский: в `git log` четыре идентичности одного автора, чужих авторов нет, соавторы в коммитах только инструменты ИИ. В `.exe` нет копилефтного кода, кроме загрузчика PyInstaller с исключением для упаковываемой программы; Pyrogram и pystray (LGPL-3.0-or-later) без изменений, замена возможна (`THIRD_PARTY_NOTICES.md`); GUI на Tk и CustomTkinter, не на Qt |
 | Dependabot | уведомлений 0 |
 | GitHub Actions на PR #1 | `tests.yml`: pytest на Python 3.10 и 3.13 (Ubuntu) прошёл. `gitleaks.yml`: первый прогон упал до сканирования, токен без `pull-requests: read` получил 403 на список коммитов PR; исправлено в этом PR (`pull-requests: read`, gitleaks 8.30.1), повторный прогон прошёл за 11 с; pytest на обеих версиях Python за 35–45 с |
 
@@ -58,7 +58,7 @@ gitleaks по истории чист, но он не ловит имена и �
 - [x] `.gitignore` (в том числе ротации логов), `.dockerignore`, `.gitleaks.toml` (+ правила для `api_hash` и строки сессии), `.pre-commit-config.yaml`, `SECURITY.md`
 - [x] `pytest` (329), `ruff`, сборка `.exe`, Docker
 - [x] README на английском и русском: каждое утверждение сверено с кодом
-- [x] `LICENSE` AGPL-3.0-only: стандартный текст, зависимости совместимы
+- [x] лицензия PolyForm Noncommercial 1.0.0: `LICENSE`, `NOTICE`, заголовки файлов, `pyproject.toml`, README (EN/RU) с пояснением простыми словами, `THIRD_PARTY_NOTICES.md`; зависимости совместимы
 - [x] `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `VERSION`, `pyproject.toml` согласованы: `0.9.0-beta.1`
 - [x] workflows: актуальные версии actions (Node 20 снят с раннеров 16.09.2026, `gitleaks-action@v2` и `checkout@v4` перестали бы работать); `gitleaks.yml` получил `pull-requests: read` (без него падал на любом PR); `tests.yml` на PR прошёл
 - [x] описание и topics на GitHub выставлены
