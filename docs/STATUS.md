@@ -20,8 +20,9 @@ tg-deleter (ранее TG-Deleter): десктопное приложение н
 | gitleaks 8.30.1 | дерево и вся история (`--log-opts=--all`, 32 коммита), конфиг репо и «голый» `useDefault` без allowlist: 0 находок. Новые правила `telegram-api-hash` и `telegram-session-string` на образцах срабатывают, на `api_config.example.json` и коде нет |
 | лицензия | `LICENSE` побайтно равен тексту на gnu.org (SHA-256 совпал); Pyrogram и pystray LGPL-3.0, CustomTkinter MIT, Pillow MIT-CMU, python-dotenv и darkdetect BSD-3: совместимы с AGPL-3.0-only |
 | Dependabot | уведомлений 0 |
+| GitHub Actions на PR #1 | `tests.yml`: pytest на Python 3.10 и 3.13 (Ubuntu) прошёл. `gitleaks.yml`: первый прогон упал до сканирования, токен без `pull-requests: read` получил 403 на список коммитов PR; исправлено в этом PR, результат повторного прогона смотреть в PR |
 
-Не проверено: работа с настоящим Telegram (нужен аккаунт и `api_id`; всё про поведение API в README взято из кода и из заметок в CHANGELOG), Linux и macOS руками, Python 3.10 и 3.13 (в CI), workflows `tests.yml` и `gitleaks.yml` (на приватном репо Actions не работают; первый прогон будет после открытия), подпись `.exe` (её нет), проверка `.exe` антивирусами.
+Не проверено: работа с настоящим Telegram (нужен аккаунт и `api_id`; всё про поведение API в README взято из кода и из заметок в CHANGELOG), Linux и macOS руками, повторный прогон `gitleaks.yml` после исправления прав, подпись `.exe` (её нет), проверка `.exe` антивирусами.
 
 ## Данные и секреты вне git
 
@@ -59,11 +60,10 @@ gitleaks по истории чист, но он не ловит имена и �
 - [x] README на английском и русском: каждое утверждение сверено с кодом
 - [x] `LICENSE` AGPL-3.0-only: стандартный текст, зависимости совместимы
 - [x] `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `VERSION`, `pyproject.toml` согласованы: `0.9.0-beta.1`
-- [x] workflows обновлены до актуальных версий actions (Node 20 снят с раннеров 16.09.2026, `gitleaks-action@v2` и `checkout@v4` перестали бы работать)
+- [x] workflows: актуальные версии actions (Node 20 снят с раннеров 16.09.2026, `gitleaks-action@v2` и `checkout@v4` перестали бы работать); `gitleaks.yml` получил `pull-requests: read` (без него падал на любом PR); `tests.yml` на PR прошёл
 - [x] описание и topics на GitHub выставлены
 - [x] черновик Release `v0.9.0-beta.1` с `.exe` и заметками подготовлен, не опубликован
 - [ ] **решение по истории: как есть или новый репо с чистой историей**
-- [ ] влить PR в `main`
 
 После «да» владельца, при открытии:
 
