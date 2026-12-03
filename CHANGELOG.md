@@ -56,6 +56,9 @@ entries are release preparation.
 - `ruff` runs in CI ahead of the tests
 - CI installs customtkinter and runs the suite under `xvfb-run`, so the GUI tests
   execute on Linux too; they skip themselves when no display is available
+- Tests for the server-side scan and the no-scan deletion on a fake Telegram that counts requests the way the API
+  does (`tests/fake_telegram.py`, `tests/test_scan_search.py`, 21 tests, among them "own messages under 10,000
+  foreign ones"), and a before/after benchmark, `python -m tests.bench_big_history`
 
 ### Fixed
 - Sidebar account avatars never loaded: the worker called `get_profile_photos`,
@@ -101,9 +104,30 @@ entries are release preparation.
   («Спрашиваю Telegram про общие чаты…» → «Общих чатов: N. Проверяю права…»),
   so the screen is never silently busy, and says so when Telegram's
   common-chats page caps out at 100 and the full sweep is needed instead
+- **The scan missed your messages in big chats.** At the default depth it read only the newest
+  `max(100, 15 × depth)` = 150 messages of each chat and filtered them on the client, so a message of yours older
+  than that, say under 10,000 messages of other people, was never found and the chat did not show up at all. With
+  unlimited depth it read the whole history instead (about 100 requests per 10,000 messages) and then waited 2 s
+  after every dialog. Groups, supergroups and private chats are now asked through Telegram's own search filtered
+  by sender (`search_messages(from_user="me")`): a message is found at any depth, a chat where you wrote nothing
+  costs one request, and "newest 10" now means the newest 10 of yours. Broadcast channels (their posts have no
+  sender) and any chat where the search is refused are still read from the history, as before
+- **"Без скана" was slow in big chats.** It read the whole history and deleted one message per request, pausing
+  after each. It now takes your messages from the search 100 at a time and deletes them in batches of 100.
+  FloodWait is waited out, messages that cannot be deleted are stepped over instead of retried forever, and a
+  stopped or interrupted run continues when started again, because what is deleted no longer shows up in the search
+- Measured on a fake Telegram at 0.35 s per request (request counts are exact, times are modelled). Twelve chats,
+  four of them with 10,000 messages and 3 old messages of yours: the default scan finds 12 chats in 11 s instead
+  of 6 chats in 33 s; unlimited depth takes 24 requests instead of 474 (14 s instead of 3.2 min); deleting 1,000
+  messages in a 10,000-message chat takes 21 requests instead of 1,100 (9 s instead of 9.8 min). Not yet run against
+  a live account
 
 ### Changed
 - Version aligned to `0.9.0-beta.1` across `VERSION`, `core.py`, `ui/__init__.py`, and `pyproject.toml`
+- The pause between chats in a scan that goes through the search is `max(delay between deletions, 0.4 s)`. The
+  "delay between chats" setting still applies to channels, to chats read from the history and to deletion across
+  several chats
+- The scan screen says that only chats from the dialog list are scanned and that groups you left are not
 - `pytest-asyncio` loop scope is set in `pyproject.toml` (drops its deprecation warning); the build
   requires `setuptools>=77`, which the SPDX `license` string needs
 - Project URLs and package description follow the repository name `tg-deleter`

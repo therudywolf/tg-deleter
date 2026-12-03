@@ -11,8 +11,8 @@ Desktop app for your own Telegram accounts: deletes your messages, removes a per
 ## What it does
 
 - **Accounts.** Several Pyrogram sessions in one window, switched from the sidebar. Each account has its own profile, scan cache and ban journal. Login is phone, code, then the 2FA password if one is set.
-- **Scan.** Lists the chats (groups, channels, private) where you wrote something. By default it stops after 10 of your messages per chat; the other options are 50 and no limit. A scan result can be saved as CSV or JSON.
-- **Delete.** Selected messages, everything in the open chat, everything in all other scanned chats (the open one stays), or a no-scan run that walks the history and deletes as it goes. You can filter by text and by a `YYYY-MM-DD` date range. Deletion goes in batches of up to 100 messages per request. Before each batch the app fetches those messages again and drops any that are not provably yours.
+- **Scan.** Lists the chats (groups, channels, private) where you wrote something. In groups and private chats Telegram itself picks out your messages (a search filtered by sender), so one is found however deep in the history it lies, under any number of other people's messages, and a chat where you wrote nothing costs one request. By default the newest 10 of your messages per chat are kept; the other options are 50 and all. Posts in broadcast channels have no sender, so channels are still read from the history, newest first. Only chats in your dialog list are scanned: a group you left is not there, join it again to clean it. A scan result can be saved as CSV or JSON. Numbers: [Checks](#checks).
+- **Delete.** Selected messages, everything in the open chat, everything in all other scanned chats (the open one stays), or a no-scan run. No-scan takes your messages from Telegram 100 at a time and deletes them in batches of 100; a stopped run continues when you start it again. You can filter by text and by a `YYYY-MM-DD` date range. Deleting from a scan goes in batches of up to 100 messages per request; before each batch the app fetches those messages again and drops any that are not provably yours. No-scan checks the author of every message in the search result.
 - **Members.** Find a person by `@username`, numeric ID, `+phone` or `t.me` link, then:
   - remove them from the chats you share, with or without a ban. Quick search asks Telegram for the common chats and pages through all of them; the full search also walks every dialog;
   - for chats where you lack the rights, list the admins who have them; one click opens a DM with each;
@@ -106,8 +106,11 @@ run.bat            Windows launcher
 ```bash
 pip install -e ".[dev]"
 ruff check .
-pytest        # 329 tests, about 2 minutes
+pytest        # 350 tests, about 1 to 2 minutes
+python -m tests.bench_big_history     # before/after of the scan on a fake Telegram
 ```
+
+The benchmark counts requests exactly and models the time at 0.35 s per request; it is not a measurement of the real Telegram. On 12 chats, four of them with 10,000 messages and 3 old messages of yours, the default scan finds 12 chats in 11 s (the old history walk: 6 chats in 33 s). With unlimited depth it takes 24 requests instead of 474. Deleting 1,000 messages in a 10,000-message chat with the no-scan mode takes 21 requests instead of 1,100. The search filter itself has not yet been run against a live account.
 
 GUI tests share one Tk window and skip themselves without `customtkinter` or a display. The suite writes nothing into the working tree. [The workflow](.github/workflows/tests.yml) runs `ruff` and `pytest` on Python 3.10 and 3.13 under `xvfb-run`; a second workflow runs `gitleaks` on pushes to `main` and on pull requests. Changes: [CHANGELOG.md](CHANGELOG.md).
 
