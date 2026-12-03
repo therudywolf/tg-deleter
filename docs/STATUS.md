@@ -20,9 +20,9 @@ tg-deleter (ранее TG-Deleter): десктопное приложение н
 | gitleaks 8.30.1 | дерево и вся история (`--log-opts=--all`, 32 коммита), конфиг репо и «голый» `useDefault` без allowlist: 0 находок. Новые правила `telegram-api-hash` и `telegram-session-string` на образцах срабатывают, на `api_config.example.json` и коде нет |
 | лицензия | `LICENSE` побайтно равен тексту на gnu.org (SHA-256 совпал); Pyrogram и pystray LGPL-3.0, CustomTkinter MIT, Pillow MIT-CMU, python-dotenv и darkdetect BSD-3: совместимы с AGPL-3.0-only |
 | Dependabot | уведомлений 0 |
-| GitHub Actions на PR #1 | `tests.yml`: pytest на Python 3.10 и 3.13 (Ubuntu) прошёл. `gitleaks.yml`: первый прогон упал до сканирования, токен без `pull-requests: read` получил 403 на список коммитов PR; исправлено в этом PR, результат повторного прогона смотреть в PR |
+| GitHub Actions на PR #1 | `tests.yml`: pytest на Python 3.10 и 3.13 (Ubuntu) прошёл. `gitleaks.yml`: первый прогон упал до сканирования, токен без `pull-requests: read` получил 403 на список коммитов PR; исправлено в этом PR (`pull-requests: read`, gitleaks 8.30.1), повторный прогон прошёл за 11 с; pytest на обеих версиях Python за 35–45 с |
 
-Не проверено: работа с настоящим Telegram (нужен аккаунт и `api_id`; всё про поведение API в README взято из кода и из заметок в CHANGELOG), Linux и macOS руками, повторный прогон `gitleaks.yml` после исправления прав, подпись `.exe` (её нет), проверка `.exe` антивирусами.
+Не проверено: работа с настоящим Telegram (нужен аккаунт и `api_id`; всё про поведение API в README взято из кода и из заметок в CHANGELOG), Linux и macOS руками, подпись `.exe` (её нет), проверка `.exe` антивирусами.
 
 ## Данные и секреты вне git
 
