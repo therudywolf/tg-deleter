@@ -1356,8 +1356,8 @@ class TestPeerKind:
 
     def test_modern_basic_group(self):
         from core import _peer_kind
-        # id обычной группы за 32-битной границей, на котором pyrogram.utils.get_peer_type падает:
-        # его MIN_CHAT_ID = -2147483647 остался 32-битным.
+        # id обычной группы за 32-битной границей: на таком pyrogram.utils.get_peer_type
+        # падает, его MIN_CHAT_ID = -2147483647 остался 32-битным.
         assert _peer_kind(-4123456789) == "chat"
 
     def test_old_basic_group(self):
