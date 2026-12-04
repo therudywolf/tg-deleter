@@ -12,6 +12,9 @@ Run: python build_exe.py
 Produces TGDeleter.exe in the project root. Regenerates the icon if missing,
 bundles the assets folder, and wires the hidden imports pystray/pyrogram need.
 Build artifacts land in build/ and dist/ (both gitignored).
+
+After the build tools/check_exe.py unpacks the exe and looks for paths of this
+machine inside; the build fails if it finds any.
 """
 import os
 import shutil
@@ -29,6 +32,20 @@ def _ensure_icon(root):
         print("Icon missing — generating...")
         subprocess.run([sys.executable, gen], check=False)
     return ico if os.path.isfile(ico) else None
+
+
+def _check_exe(root, exe):
+    """Fail the build when the exe carries paths of this machine (see tools/check_exe.py)."""
+    checker = os.path.join(root, "tools", "check_exe.py")
+    if not os.path.isfile(checker):
+        return
+    print("Checking the exe for traces of this machine...")
+    code = subprocess.run([sys.executable, checker, exe]).returncode
+    if code == 1:
+        print("Do not publish this exe: it carries traces of this machine (listed above).")
+        sys.exit(1)
+    if code != 0:
+        print("WARNING: the exe was not inspected (see above). Check it by hand before publishing.")
 
 
 def main():
@@ -88,6 +105,7 @@ def main():
         shutil.copy2(src, dst)
         size_mb = os.path.getsize(dst) / (1024 * 1024)
         print(f"Done: TGDeleter.exe in project root ({size_mb:.1f} MB)")
+        _check_exe(root, dst)
     else:
         print("Build finished — check dist/TGDeleter.exe")
 
