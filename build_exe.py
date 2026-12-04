@@ -29,7 +29,7 @@ def _ensure_icon(root):
         return ico
     gen = os.path.join(root, "assets", "make_icon.py")
     if os.path.isfile(gen):
-        print("Icon missing — generating...")
+        print("Icon missing — generating...", flush=True)
         subprocess.run([sys.executable, gen], check=False)
     return ico if os.path.isfile(ico) else None
 
@@ -39,7 +39,7 @@ def _check_exe(root, exe):
     checker = os.path.join(root, "tools", "check_exe.py")
     if not os.path.isfile(checker):
         return
-    print("Checking the exe for traces of this machine...")
+    print("Checking the exe for traces of this machine...", flush=True)
     code = subprocess.run([sys.executable, checker, exe]).returncode
     if code == 1:
         print("Do not publish this exe: it carries traces of this machine (listed above).")
@@ -94,7 +94,7 @@ def main():
         "script.py",
     ]
 
-    print("Running PyInstaller...")
+    print("Running PyInstaller...", flush=True)
     r = subprocess.run(cmd)
     if r.returncode != 0:
         sys.exit(r.returncode)
@@ -104,7 +104,7 @@ def main():
     if os.path.isfile(src):
         shutil.copy2(src, dst)
         size_mb = os.path.getsize(dst) / (1024 * 1024)
-        print(f"Done: TGDeleter.exe in project root ({size_mb:.1f} MB)")
+        print(f"Done: TGDeleter.exe in project root ({size_mb:.1f} MB)", flush=True)
         _check_exe(root, dst)
     else:
         print("Build finished — check dist/TGDeleter.exe")
