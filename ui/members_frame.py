@@ -26,20 +26,17 @@ from ui.theme import (
     RADIUS,
     BTN_RADIUS,
     ACCENT,
-    ACCENT_HOVER,
     CARD_BG,
     SCROLL_FRAME_BG,
-    BTN_SECONDARY,
     PANEL_BG,
     SCROLLBAR_GUTTER,
-    ACCENT_TEXT_DISABLED,
     BORDER,
     TEXT_MUTED,
-    DANGER,
-    DANGER_HOVER,
     font,
 )
-from ui.widgets import PlaceholderEntry
+from ui.theme import segment_style
+from ui.theme import accent_style, danger_style, secondary_style, quiet_style, pause_style
+from ui.widgets import PlaceholderEntry, set_accent_enabled
 from ui.queues import scan_paused, scan_stop_requested
 from ui.tooltip import bind_tooltip
 from ui.admins_dialog import AdminsDialog
@@ -196,8 +193,7 @@ class MembersFrame(ctk.CTkFrame):
         self.user_entry.bind("<Return>", lambda _e: self._resolve_user())
         self.find_user_btn = ctk.CTkButton(
             user_row, text="Найти", command=self._resolve_user, corner_radius=BTN_RADIUS,
-            width=100, height=32, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED,
+            width=100, height=32, **accent_style(),
         )
         self.find_user_btn.pack(side="left", padx=PAD_SM)
         self.user_label = ctk.CTkLabel(
@@ -209,6 +205,7 @@ class MembersFrame(ctk.CTkFrame):
         # --- Режим -------------------------------------------------------
         self.mode_switch = ctk.CTkSegmentedButton(
             self, values=list(MODES), command=self._on_mode_change,
+            **segment_style(),
         )
         self.mode_switch.set(MODE_REMOVE)
         self.mode_switch.pack(fill="x", pady=(0, PAD_SM))
@@ -261,16 +258,16 @@ class MembersFrame(ctk.CTkFrame):
         self.actions.pack(fill="x", pady=(PAD_SM, 0))
         self.find_chats_btn = ctk.CTkButton(
             self.actions, text="Найти чаты", command=self._find_chats, corner_radius=BTN_RADIUS,
-            width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED, state="disabled",
+            width=150, height=36, **accent_style(), state="disabled",
         )
+        set_accent_enabled(self.find_chats_btn, False)
         self.remove_btn = ctk.CTkButton(
             self.actions, text="Удалить из выбранных", command=self._remove_selected, corner_radius=BTN_RADIUS,
-            width=200, height=36, fg_color=DANGER, hover_color=DANGER_HOVER, state="disabled",
+            width=200, height=36, **danger_style(), state="disabled",
         )
         self.admins_btn = ctk.CTkButton(
             self.actions, text="Кто может удалить", command=self._find_admins, corner_radius=BTN_RADIUS,
-            width=180, height=36, fg_color=BTN_SECONDARY, state="disabled",
+            width=180, height=36, **secondary_style(), state="disabled",
         )
         bind_tooltip(
             self.admins_btn,
@@ -279,17 +276,15 @@ class MembersFrame(ctk.CTkFrame):
         )
         self.load_chats_btn = ctk.CTkButton(
             self.actions, text="Загрузить чаты", command=self._load_chats, corner_radius=BTN_RADIUS,
-            width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED,
+            width=150, height=36, **accent_style(),
         )
         self.add_btn = ctk.CTkButton(
             self.actions, text="Добавить в выбранные", command=self._add_selected, corner_radius=BTN_RADIUS,
-            width=200, height=36, fg_color=BTN_SECONDARY, state="disabled",
+            width=200, height=36, **secondary_style(), state="disabled",
         )
         self.load_bans_btn = ctk.CTkButton(
             self.actions, text="Показать баны", command=self.load_pending_bans, corner_radius=BTN_RADIUS,
-            width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED,
+            width=150, height=36, **accent_style(),
         )
         bind_tooltip(
             self.load_bans_btn,
@@ -298,11 +293,11 @@ class MembersFrame(ctk.CTkFrame):
         )
         self.unban_btn = ctk.CTkButton(
             self.actions, text="Снять бан в выбранных", command=self._unban_selected, corner_radius=BTN_RADIUS,
-            width=200, height=36, fg_color=BTN_SECONDARY, state="disabled",
+            width=200, height=36, **secondary_style(), state="disabled",
         )
         self.retry_btn = ctk.CTkButton(
             self.actions, text="Повторить неудачные", command=self._retry_failed,
-            corner_radius=BTN_RADIUS, width=190, height=36, fg_color=BTN_SECONDARY,
+            corner_radius=BTN_RADIUS, width=190, height=36, **secondary_style(),
         )
         bind_tooltip(
             self.retry_btn,
@@ -311,11 +306,11 @@ class MembersFrame(ctk.CTkFrame):
         )
         self.pause_btn = ctk.CTkButton(
             self.actions, text="Пауза", command=self._toggle_pause, corner_radius=BTN_RADIUS,
-            width=100, height=36, state="disabled",
+            width=100, height=36, state="disabled", **pause_style(),
         )
         self.stop_btn = ctk.CTkButton(
             self.actions, text="Стоп", command=self._stop, corner_radius=BTN_RADIUS, width=80, height=36,
-            state="disabled", fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40"),
+            state="disabled", **quiet_style(),
         )
 
         self.status_label = ctk.CTkLabel(
@@ -340,11 +335,11 @@ class MembersFrame(ctk.CTkFrame):
         PlaceholderEntry(tools, placeholder_text="Название чата...", width=240, textvariable=self.search_var).pack(side="left")
         ctk.CTkButton(
             tools, text="Снять", command=lambda: self._set_visible_checks(False),
-            corner_radius=BTN_RADIUS, width=80, height=28, fg_color=BTN_SECONDARY,
+            corner_radius=BTN_RADIUS, width=80, height=28, **secondary_style(),
         ).pack(side="right", padx=(PAD_SM, 0))
         ctk.CTkButton(
             tools, text="Выбрать видимые", command=lambda: self._set_visible_checks(True),
-            corner_radius=BTN_RADIUS, width=140, height=28, fg_color=BTN_SECONDARY,
+            corner_radius=BTN_RADIUS, width=140, height=28, **secondary_style(),
         ).pack(side="right")
 
         header = ctk.CTkFrame(self, fg_color=("gray85", "gray16"), corner_radius=0, height=28)
@@ -381,13 +376,13 @@ class MembersFrame(ctk.CTkFrame):
             messagebox.showinfo("Участники", "Введите @username, ID или телефон.")
             return
         self.user_label.configure(text="Ищу пользователя…", text_color=TEXT_MUTED)
-        self.find_user_btn.configure(state="disabled")
+        set_accent_enabled(self.find_user_btn, False)
         self.on_resolve_user(query)
 
     def set_user(self, target):
         """Показать найденного пользователя и разблокировать операции."""
         self.target = target
-        self.find_user_btn.configure(state="normal")
+        set_accent_enabled(self.find_user_btn, True)
         self.user_label.configure(text=target.summary, text_color=ACCENT)
         # Найденные ранее чаты относились к другому человеку.
         self._items[MODE_REMOVE] = []
@@ -403,7 +398,7 @@ class MembersFrame(ctk.CTkFrame):
 
     def set_user_error(self, text):
         self.target = None
-        self.find_user_btn.configure(state="normal")
+        set_accent_enabled(self.find_user_btn, True)
         self.user_label.configure(text=text, text_color=FAIL_COLOR)
         self._sync_buttons()
 
@@ -443,7 +438,7 @@ class MembersFrame(ctk.CTkFrame):
             return
         has_user = self.target is not None
         selected = len(self._selected[self.mode])
-        self.find_chats_btn.configure(state="normal" if has_user else "disabled")
+        set_accent_enabled(self.find_chats_btn, has_user)
         self.remove_btn.configure(state="normal" if has_user and selected else "disabled")
         self.add_btn.configure(state="normal" if has_user and selected else "disabled")
         self.admins_btn.configure(state="normal" if self._chats_without_rights() else "disabled")
@@ -689,8 +684,9 @@ class MembersFrame(ctk.CTkFrame):
         self._busy = busy
         self._paused = False
         if busy:
-            for btn in (self.find_user_btn, self.find_chats_btn, self.load_chats_btn, self.load_bans_btn,
-                        self.remove_btn, self.add_btn, self.unban_btn, self.admins_btn):
+            for btn in (self.find_user_btn, self.find_chats_btn, self.load_chats_btn, self.load_bans_btn):
+                set_accent_enabled(btn, False)
+            for btn in (self.remove_btn, self.add_btn, self.unban_btn, self.admins_btn):
                 btn.configure(state="disabled")
             self.find_chats_btn.configure(text=label or "Выполняется")
             self.pause_btn.configure(state="normal", text="Пауза")
@@ -699,10 +695,10 @@ class MembersFrame(ctk.CTkFrame):
             self.progress.start(label or "Выполняется", total)
         else:
             scan_paused.clear()
-            self.find_user_btn.configure(state="normal")
+            set_accent_enabled(self.find_user_btn, True)
             self.find_chats_btn.configure(text="Найти чаты")
-            self.load_chats_btn.configure(state="normal")
-            self.load_bans_btn.configure(state="normal")
+            set_accent_enabled(self.load_chats_btn, True)
+            set_accent_enabled(self.load_bans_btn, True)
             self.pause_btn.configure(state="disabled", text="Пауза")
             self.stop_btn.configure(state="disabled")
             self._sync_buttons()

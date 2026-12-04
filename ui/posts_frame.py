@@ -19,15 +19,11 @@ from ui.theme import (
     PAD_SM,
     RADIUS,
     BTN_RADIUS,
-    ACCENT,
-    ACCENT_HOVER,
-    DANGER,
-    DANGER_HOVER,
     SCROLL_FRAME_BG,
     ROW_BG,
-    BTN_SECONDARY_DANGER,
     font,
 )
+from ui.theme import accent_style, danger_style, quiet_style
 from ui.widgets import PlaceholderEntry
 from ui.queues import request_queue, scan_paused, scan_stop_requested
 from ui.cache_export import export_messages_to_csv, export_messages_to_json
@@ -51,7 +47,7 @@ class PostsFrame(ctk.CTkFrame):
         top.pack(fill="x", pady=(0, PAD))
         self.title_label = ctk.CTkLabel(top, text="", font=font(18, "bold"))
         self.title_label.pack(side="left")
-        ctk.CTkButton(top, text="Назад", command=on_back, corner_radius=BTN_RADIUS, width=80, fg_color=ACCENT, hover_color=ACCENT_HOVER).pack(side="right", padx=PAD_SM)
+        ctk.CTkButton(top, text="Назад", command=on_back, corner_radius=BTN_RADIUS, width=80, **accent_style()).pack(side="right", padx=PAD_SM)
 
         # Блок поиска и фильтра по дате
         filter_block = ctk.CTkFrame(self, fg_color=("gray92", "gray18"), corner_radius=RADIUS, border_width=1, border_color=("gray85", "gray25"))
@@ -88,41 +84,41 @@ class PostsFrame(ctk.CTkFrame):
 
         btn_delete_selected = ctk.CTkButton(
             actions_grid, text="Удалить выбранные", command=self._delete_selected,
-            corner_radius=BTN_RADIUS, fg_color=DANGER, hover_color=DANGER_HOVER,
+            corner_radius=BTN_RADIUS, **danger_style(),
         )
         btn_delete_selected.grid(row=0, column=0, padx=PAD_SM, pady=4, sticky="ew")
         bind_tooltip(btn_delete_selected, "Только отмеченные в этом чате")
 
         btn_delete_all = ctk.CTkButton(
             actions_grid, text="Удалить всё здесь", command=self._delete_all_here,
-            corner_radius=BTN_RADIUS, fg_color=DANGER, hover_color=DANGER_HOVER,
+            corner_radius=BTN_RADIUS, **danger_style(),
         )
         btn_delete_all.grid(row=0, column=1, padx=PAD_SM, pady=4, sticky="ew")
         bind_tooltip(btn_delete_all, "Все ваши сообщения в этом чате")
 
         btn_except = ctk.CTkButton(
             actions_grid, text="Удалить кроме этого", command=self._delete_all_except,
-            corner_radius=BTN_RADIUS, fg_color=DANGER, hover_color=DANGER_HOVER,
+            corner_radius=BTN_RADIUS, **danger_style(),
         )
         btn_except.grid(row=0, column=2, padx=PAD_SM, pady=4, sticky="ew")
         bind_tooltip(btn_except, "Удалит все ваши сообщения во всех остальных чатах. В текущем чате ничего не будет удалено.")
 
         btn_no_scan = ctk.CTkButton(
             actions_grid, text="Без скана", command=self._delete_all_no_scan,
-            corner_radius=BTN_RADIUS, fg_color=DANGER, hover_color=DANGER_HOVER,
+            corner_radius=BTN_RADIUS, **danger_style(),
         )
         btn_no_scan.grid(row=1, column=0, padx=PAD_SM, pady=4, sticky="ew")
         bind_tooltip(btn_no_scan, "Обходит историю чата и удаляет каждое ваше сообщение по ходу. Список сообщений не строится — подходит для очень длинных историй.")
 
         btn_csv = ctk.CTkButton(
             actions_grid, text="CSV", command=self._export_messages_csv,
-            corner_radius=BTN_RADIUS, fg_color=BTN_SECONDARY_DANGER,
+            corner_radius=BTN_RADIUS, **quiet_style(),
         )
         btn_csv.grid(row=1, column=1, padx=PAD_SM, pady=4, sticky="ew")
 
         btn_json = ctk.CTkButton(
             actions_grid, text="JSON", command=self._export_messages_json,
-            corner_radius=BTN_RADIUS, fg_color=BTN_SECONDARY_DANGER,
+            corner_radius=BTN_RADIUS, **quiet_style(),
         )
         btn_json.grid(row=1, column=2, padx=PAD_SM, pady=4, sticky="ew")
 

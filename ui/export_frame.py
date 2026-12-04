@@ -16,19 +16,17 @@ from ui.theme import (
     PAD_SM,
     RADIUS,
     BTN_RADIUS,
-    ACCENT,
-    ACCENT_HOVER,
     CARD_BG,
     ROW_HOVER,
     SCROLL_FRAME_BG,
-    BTN_SECONDARY,
     PANEL_BG,
     SCROLLBAR_GUTTER,
-    ACCENT_TEXT_DISABLED,
     BORDER,
     TEXT_MUTED,
     font,
 )
+from ui.widgets import set_accent_enabled
+from ui.theme import accent_style, quiet_style, secondary_style, pause_style
 from ui.widgets import PlaceholderEntry
 from ui.queues import scan_paused, scan_stop_requested
 from ui.chat_card import ChatCard
@@ -118,9 +116,7 @@ class ExportFrame(ctk.CTkFrame):
             corner_radius=BTN_RADIUS,
             width=150,
             height=36,
-            fg_color=ACCENT,
-            hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED,
+            **accent_style(),
         )
         self.load_btn.pack(side="right", padx=PAD_SM)
         self.export_btn = ctk.CTkButton(
@@ -130,7 +126,7 @@ class ExportFrame(ctk.CTkFrame):
             corner_radius=BTN_RADIUS,
             width=210,
             height=36,
-            fg_color=BTN_SECONDARY,
+            **secondary_style(),
             state="disabled",
         )
         self.export_btn.pack(side="right", padx=PAD_SM)
@@ -142,6 +138,7 @@ class ExportFrame(ctk.CTkFrame):
             width=100,
             height=36,
             state="disabled",
+            **pause_style(),
         )
         self.pause_btn.pack(side="right", padx=PAD_SM)
         self.stop_btn = ctk.CTkButton(
@@ -152,8 +149,7 @@ class ExportFrame(ctk.CTkFrame):
             width=80,
             height=36,
             state="disabled",
-            fg_color=("gray60", "gray35"),
-            hover_color=("gray50", "gray40"),
+            **quiet_style(),
         )
         self.stop_btn.pack(side="right", padx=PAD_SM)
         ctk.CTkButton(
@@ -163,7 +159,7 @@ class ExportFrame(ctk.CTkFrame):
             corner_radius=BTN_RADIUS,
             width=140,
             height=36,
-            fg_color=BTN_SECONDARY,
+            **secondary_style(),
         ).pack(side="left", padx=PAD_SM)
         ctk.CTkButton(
             actions,
@@ -172,7 +168,7 @@ class ExportFrame(ctk.CTkFrame):
             corner_radius=BTN_RADIUS,
             width=80,
             height=36,
-            fg_color=BTN_SECONDARY,
+            **secondary_style(),
         ).pack(side="left", padx=PAD_SM)
 
         self.status_label = ctk.CTkLabel(self, text="Загрузите список диалогов, отметьте чаты и экспортируйте.", text_color="gray")
@@ -269,7 +265,7 @@ class ExportFrame(ctk.CTkFrame):
         self._export_done_chats = 0
         self._export_total_messages = None
         self._export_done_messages = 0
-        self.load_btn.configure(state="disabled", text="Экспорт")
+        set_accent_enabled(self.load_btn, False)
         self.export_btn.configure(state="disabled")
         self.pause_btn.configure(state="normal", text="Пауза")
         self.stop_btn.configure(state="normal")
@@ -325,7 +321,7 @@ class ExportFrame(ctk.CTkFrame):
         self._loading = loading
         self._paused = False
         if loading:
-            self.load_btn.configure(state="disabled", text=label or "Выполняется")
+            set_accent_enabled(self.load_btn, False, text=label or "Выполняется")
             self.export_btn.configure(state="disabled")
             self.pause_btn.configure(state="normal", text="Пауза")
             self.stop_btn.configure(state="normal")
@@ -333,7 +329,7 @@ class ExportFrame(ctk.CTkFrame):
             self.progress.start()
         else:
             scan_paused.clear()
-            self.load_btn.configure(state="normal", text="Загрузить список")
+            set_accent_enabled(self.load_btn, True, text="Загрузить список")
             self.export_btn.configure(state="normal" if self.selected_ids else "disabled")
             self.pause_btn.configure(state="disabled", text="Пауза")
             self.stop_btn.configure(state="disabled")

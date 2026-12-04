@@ -18,15 +18,11 @@ from ui.theme import (
     PAD_SM,
     RADIUS,
     BTN_RADIUS,
-    ACCENT,
-    ACCENT_HOVER,
-    BTN_SECONDARY,
     SCROLL_FRAME_BG,
     TEXT_MUTED,
-    DANGER,
-    DANGER_HOVER,
     font,
 )
+from ui.theme import accent_style, danger_style, secondary_style
 
 ITEMS_SHOWN = 200
 WRAP_DEFAULT = 640
@@ -96,13 +92,12 @@ class ConfirmDialog(ctk.CTkToplevel):
         self.confirm_btn = ctk.CTkButton(
             buttons, text=confirm_text, command=self._confirm, corner_radius=BTN_RADIUS,
             width=190, height=36,
-            fg_color=DANGER if danger else ACCENT,
-            hover_color=DANGER_HOVER if danger else ACCENT_HOVER,
+            **(danger_style() if danger else accent_style()),
         )
         self.confirm_btn.pack(side="right")
         ctk.CTkButton(
             buttons, text="Отмена", command=self._cancel, corner_radius=BTN_RADIUS,
-            width=120, height=36, fg_color=BTN_SECONDARY,
+            width=120, height=36, **secondary_style(),
         ).pack(side="right", padx=(0, PAD_SM))
 
         self._sync()

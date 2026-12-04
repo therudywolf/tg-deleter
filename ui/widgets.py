@@ -15,6 +15,8 @@ import tkinter
 
 import customtkinter as ctk
 
+from ui.theme import ACCENT, ACCENT_MUTED, ACCENT_MUTED_TEXT
+
 
 class PlaceholderEntry(ctk.CTkEntry):
     """CTkEntry, у которого placeholder_text виден и вместе с textvariable."""
@@ -79,3 +81,18 @@ class PlaceholderEntry(ctk.CTkEntry):
                 pass
             self._hint_trace = None
         super().destroy()
+
+
+def set_accent_enabled(button, enabled: bool, **configure):
+    """Включает или выключает акцентную кнопку и меняет её вид.
+
+    У CTkButton нет цвета фона для выключенного состояния, только цвет текста, поэтому голубая кнопка
+    без подмены выглядела бы живой. Выключенная получает приглушённый фон и читаемый текст.
+    Дополнительные параметры (например, text) уходят в configure как есть.
+    """
+    button.configure(
+        state="normal" if enabled else "disabled",
+        fg_color=ACCENT if enabled else ACCENT_MUTED,
+        text_color_disabled=ACCENT_MUTED_TEXT,
+        **configure,
+    )

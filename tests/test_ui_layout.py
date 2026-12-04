@@ -118,6 +118,74 @@ class TestNothingClipped:
         assert root.wm_minsize() == (root._apply_window_scaling(MIN_WIDTH), root._apply_window_scaling(MIN_HEIGHT))
 
 
+class TestSidebarAccounts:
+    """Список аккаунтов берёт высоту по своим строкам, а лишнее прокручивает."""
+
+    @pytest.fixture
+    def accounts(self, gui_app, monkeypatch):
+        import ui.sidebar_frame as sf
+
+        def use(count):
+            names = ["acc%d" % i for i in range(count)]
+            monkeypatch.setattr(sf, "get_accounts_list", lambda: names)
+            monkeypatch.setattr(sf, "get_current_session", lambda: names[0] if names else None)
+            monkeypatch.setattr(sf, "get_account_profile", lambda n: {"display_name": "Аккаунт " + n[3:]})
+            gui_app.sidebar._refresh_accounts_list()
+            for _ in range(4):
+                gui_app.root.update_idletasks()
+                gui_app.root.update()
+
+        yield use
+        monkeypatch.undo()
+        gui_app.sidebar._refresh_accounts_list()
+        gui_app.root.update()
+
+    @staticmethod
+    def _inside(sidebar, widget):
+        top = widget.winfo_rooty() - sidebar.winfo_rooty()
+        return widget.winfo_ismapped() and top >= 0 and top + widget.winfo_height() <= sidebar.winfo_height() + 1
+
+    def test_two_accounts_fit_with_the_profile_at_1280x800(self, gui_app, window, accounts):
+        window(1280, 800)
+        accounts(2)
+        sidebar = gui_app.sidebar
+        assert not sidebar._compact
+        assert self._inside(sidebar, sidebar.avatar_frame)
+        assert self._inside(sidebar, sidebar.bottom)
+        rows = sidebar.accounts_scroll.winfo_children()
+        assert len(rows) == 2
+        # Обе строки видны целиком, лишней пустоты в списке нет.
+        canvas = sidebar.accounts_scroll._parent_canvas
+        top = canvas.winfo_rooty()
+        assert all(r.winfo_rooty() >= top - 1 and r.winfo_rooty() + r.winfo_height() <= top + canvas.winfo_height()
+                   for r in rows)
+        assert clipped_buttons(gui_app.root) == []
+
+    def test_eight_accounts_scroll_and_keep_the_bottom_buttons(self, gui_app, window, accounts):
+        window(1280, 800)
+        accounts(8)
+        sidebar = gui_app.sidebar
+        scroll = sidebar.accounts_scroll
+        rows = scroll.winfo_children()
+        assert len(rows) == 8
+        assert self._inside(sidebar, sidebar.bottom)
+        texts = {b.cget("text") for b in widgets_of(sidebar.bottom, ctk.CTkButton)}
+        assert {"Сбросить кэш", "Выйти из аккаунта", "Удалить аккаунт", "Выход"} <= texts
+        # Все строки сразу не помещаются: список прокручивается, а не растягивает панель.
+        content = sum(r.winfo_height() for r in rows)
+        assert content > scroll._parent_canvas.winfo_height()
+        assert clipped_buttons(gui_app.root) == []
+
+    def test_profile_folds_at_the_minimum_window(self, gui_app, window, accounts):
+        window(MIN_WIDTH, MIN_HEIGHT)
+        accounts(2)
+        sidebar = gui_app.sidebar
+        assert sidebar._compact
+        assert not sidebar.avatar_frame.winfo_ismapped()
+        assert self._inside(sidebar, sidebar.bottom)
+        assert sidebar.name_label.winfo_ismapped()
+
+
 class TestExportProgress:
     def test_progress_has_its_own_space_below_the_list(self, gui_app, window):
         window(MIN_WIDTH, MIN_HEIGHT)
@@ -135,10 +203,18 @@ class TestExportProgress:
         assert frame.progress_detail_label.winfo_y() >= frame.export_progress.winfo_y()
         frame.finish_export_progress(stopped=True)
 
-    def test_disabled_accent_button_has_dark_text(self, gui_app):
-        from ui.theme import ACCENT_TEXT_DISABLED
+    def test_load_button_keeps_its_label_and_is_muted_during_a_run(self, gui_app):
+        from ui.theme import ACCENT, ACCENT_MUTED
 
-        assert gui_app.export_frame.load_btn.cget("text_color_disabled") == ACCENT_TEXT_DISABLED
+        frame = gui_app.export_frame
+        frame.start_export_progress(2, 2)
+        assert frame.load_btn.cget("text") == "Загрузить список"
+        assert str(frame.load_btn.cget("state")) == "disabled"
+        assert frame.load_btn.cget("fg_color") == ACCENT_MUTED
+        frame.finish_export_progress(stopped=True)
+        assert frame.load_btn.cget("text") == "Загрузить список"
+        assert str(frame.load_btn.cget("state")) == "normal"
+        assert frame.load_btn.cget("fg_color") == ACCENT
 
 
 class TestTableHeaders:

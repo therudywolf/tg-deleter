@@ -27,7 +27,8 @@ from pyrogram.errors import (
 )
 
 from core import get_project_root
-from ui.theme import PAD, PAD_SM, BTN_RADIUS, ACCENT, ACCENT_HOVER, font
+from ui.theme import PAD, PAD_SM, BTN_RADIUS, font
+from ui.theme import accent_style, secondary_style
 from ui.widgets import PlaceholderEntry
 
 log = logging.getLogger("tg_deleter")
@@ -104,7 +105,7 @@ class LoginDialog(ctk.CTkToplevel):
 
         self._btn_send = ctk.CTkButton(
             self._step1, text="Получить код", command=self._on_send_code,
-            corner_radius=BTN_RADIUS, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER, font=font(13),
+            corner_radius=BTN_RADIUS, height=36, **accent_style(), font=font(13),
         )
         self._btn_send.pack(fill="x")
 
@@ -119,14 +120,14 @@ class LoginDialog(ctk.CTkToplevel):
 
         self._btn_signin = ctk.CTkButton(
             self._step2, text="Подтвердить", command=self._on_sign_in,
-            corner_radius=BTN_RADIUS, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER, font=font(13),
+            corner_radius=BTN_RADIUS, height=36, **accent_style(), font=font(13),
         )
         self._btn_signin.pack(fill="x", pady=(0, PAD_SM))
 
         self._btn_resend = ctk.CTkButton(
             self._step2, text="← Изменить номер", command=self._back_to_step1,
             corner_radius=BTN_RADIUS, height=30,
-            fg_color=("gray65", "gray30"), hover_color=("gray55", "gray40"), font=font(12),
+            **secondary_style(), font=font(12),
         )
         self._btn_resend.pack(fill="x")
 
@@ -141,7 +142,7 @@ class LoginDialog(ctk.CTkToplevel):
 
         self._btn_2fa = ctk.CTkButton(
             self._step3, text="Войти", command=self._on_check_password,
-            corner_radius=BTN_RADIUS, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER, font=font(13),
+            corner_radius=BTN_RADIUS, height=36, **accent_style(), font=font(13),
         )
         self._btn_2fa.pack(fill="x")
 

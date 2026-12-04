@@ -18,8 +18,19 @@ Layout and wording fixes found while taking screenshots of the real window.
   scan controls on top, selection and export below. «Открыть» and «Удалить в выбранных чатах» share one row so the
   list keeps more height. The scope hint wraps to the width of its block
 - **Export: the progress bar and status line overlapped the last list row.** They now sit under the list
-- **The disabled accent buttons («Экспорт», «Сканировать», «Найти чаты» and the like) were unreadable**: grey text on
-  light blue. Their disabled text is now dark
+- **The disabled accent buttons («Сканировать», «Найти чаты», «Найти», «Загрузить чаты», «Показать баны», «Загрузить
+  список») were unreadable**: grey text on bright blue. A disabled one now gets a muted background and readable text
+  (`set_accent_enabled` in `ui/widgets.py`). During an export «Загрузить список» keeps its label and is simply disabled
+  (it used to be renamed «Экспорт»)
+- **Light theme: most buttons were unreadable** (light text on grey, 1.3-2.2:1). Button colours are now named
+  (light, dark) pairs in `ui/theme.py`; light members were changed, dark ones are the old values. `tests/test_ui_contrast.py`
+  checks every button on every screen in both themes (4.5:1 enabled, 3:1 disabled). The blue accent button with its
+  light text stays at about 2:1 by design, and the test pins that value
+- **Dark theme, imperceptible nudges** to meet the same limits: disabled grey text on grey buttons a bit lighter,
+  «Пауза» disabled text light blue, text on «Удалить»/«Сбросить настройки» marginally lighter
+- **Sidebar account list took a fixed chunk of height**, so at 1280x800 the profile was squeezed out. It now takes only
+  the height its rows need, scrolls beyond the available space, and the profile stays visible at 1280x800 with
+  up to two accounts; labels and section buttons are a little more compact
 - **Table headers on «Участники» and «Экспорт» were ~17 px to the right of their columns.** The header now leaves room
   for the scrollbar
 - **Confirmation dialogs cut off the note at the right** in a narrow window; the text now wraps to the dialog width

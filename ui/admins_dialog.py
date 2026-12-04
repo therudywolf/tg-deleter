@@ -21,14 +21,13 @@ from ui.theme import (
     RADIUS,
     BTN_RADIUS,
     ACCENT,
-    ACCENT_HOVER,
     CARD_BG,
     ROW_HOVER,
     SCROLL_FRAME_BG,
-    BTN_SECONDARY,
     TEXT_MUTED,
     font,
 )
+from ui.theme import accent_style, secondary_style
 from ui.tooltip import bind_tooltip
 
 log = logging.getLogger("tg_deleter")
@@ -97,7 +96,7 @@ class AdminRow(ctk.CTkFrame):
 
         self.write_btn = ctk.CTkButton(
             top, text="Написать", width=110, height=28, corner_radius=BTN_RADIUS,
-            fg_color=ACCENT, hover_color=ACCENT_HOVER, command=self._open,
+            **accent_style(), command=self._open,
         )
         self.write_btn.pack(side="right")
         ctk.CTkLabel(
@@ -169,12 +168,12 @@ class AdminsDialog(ctk.CTkToplevel):
         bottom.pack(fill="x", padx=PAD, pady=(0, PAD))
         self.copy_btn = ctk.CTkButton(
             bottom, text="Копировать список", command=self._copy, corner_radius=BTN_RADIUS,
-            width=170, height=32, fg_color=BTN_SECONDARY,
+            width=170, height=32, **secondary_style(),
         )
         self.copy_btn.pack(side="left")
         ctk.CTkButton(
             bottom, text="Закрыть", command=self.destroy, corner_radius=BTN_RADIUS,
-            width=110, height=32, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            width=110, height=32, **accent_style(),
         ).pack(side="right")
 
         self.bind("<Escape>", lambda _e: self.destroy())

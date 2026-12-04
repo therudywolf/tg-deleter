@@ -17,7 +17,8 @@ from core import (
     reset_api_config,
     get_api_config,
 )
-from ui.theme import PAD, PAD_SM, RADIUS, BTN_RADIUS, ACCENT, ACCENT_HOVER, font
+from ui.theme import PAD, PAD_SM, RADIUS, BTN_RADIUS, font
+from ui.theme import accent_style, tertiary_style
 from ui.widgets import PlaceholderEntry
 
 
@@ -101,8 +102,8 @@ class SettingsFrame(ctk.CTkFrame):
 
         btn_row = ctk.CTkFrame(self, fg_color="transparent")
         btn_row.pack(fill="x", pady=PAD)
-        ctk.CTkButton(btn_row, text="Сохранить", command=self._save, corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER).pack(side="left", padx=(0, PAD_SM))
-        ctk.CTkButton(btn_row, text="Сбросить настройки", command=self._reset, corner_radius=BTN_RADIUS, width=160, height=36, fg_color=("gray55", "gray40")).pack(side="left")
+        ctk.CTkButton(btn_row, text="Сохранить", command=self._save, corner_radius=BTN_RADIUS, width=120, height=36, **accent_style()).pack(side="left", padx=(0, PAD_SM))
+        ctk.CTkButton(btn_row, text="Сбросить настройки", command=self._reset, corner_radius=BTN_RADIUS, width=160, height=36, **tertiary_style()).pack(side="left")
         self.status_label = ctk.CTkLabel(self, text="", text_color="gray")
         self.status_label.pack(anchor="w", pady=(PAD_SM, 0))
 

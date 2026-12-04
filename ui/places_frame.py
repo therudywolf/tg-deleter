@@ -19,14 +19,12 @@ from ui.theme import (
     BTN_RADIUS,
     ACCENT,
     ACCENT_HOVER,
-    DANGER,
-    DANGER_HOVER,
     CARD_BG,
     SCROLL_FRAME_BG,
-    BTN_SECONDARY,
-    ACCENT_TEXT_DISABLED,
     font,
 )
+from ui.widgets import set_accent_enabled
+from ui.theme import accent_style, danger_style, secondary_style, quiet_style, pause_style, BTN_SECTION, BTN_SECTION_HOVER, BTN_TEXT, BTN_TEXT_ON_COLOR
 from ui.widgets import PlaceholderEntry
 from ui.queues import request_queue, scan_paused, scan_stop_requested
 from ui.cache_export import export_places_to_csv, export_places_to_json
@@ -118,48 +116,47 @@ class PlacesFrame(ctk.CTkFrame):
         actions_row.pack(fill="x", pady=(0, PAD_SM))
         self.scan_btn = ctk.CTkButton(
             actions_row, text="Сканировать", command=self._start_scan,
-            corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            text_color_disabled=ACCENT_TEXT_DISABLED,
+            corner_radius=BTN_RADIUS, width=120, height=36, **accent_style(),
         )
         self.scan_btn.pack(side="right", padx=PAD_SM)
         self.pause_btn = ctk.CTkButton(
             actions_row, text="Пауза", command=self._toggle_pause,
-            corner_radius=BTN_RADIUS, width=100, height=36, state="disabled"
+            corner_radius=BTN_RADIUS, width=100, height=36, state="disabled", **pause_style(),
         )
         self.pause_btn.pack(side="right", padx=PAD_SM)
         self.stop_btn = ctk.CTkButton(
             actions_row, text="Стоп", command=self._stop_scan,
             corner_radius=BTN_RADIUS, width=80, height=36, state="disabled",
-            fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")
+            **quiet_style()
         )
         self.stop_btn.pack(side="right", padx=PAD_SM)
         if on_refresh_cache:
             ctk.CTkButton(
                 actions_row, text="Обновить из кэша", command=on_refresh_cache,
-                corner_radius=BTN_RADIUS, width=140, height=36, fg_color=BTN_SECONDARY
+                corner_radius=BTN_RADIUS, width=140, height=36, **secondary_style()
             ).pack(side="left", padx=PAD_SM)
 
         select_row = ctk.CTkFrame(self, fg_color="transparent")
         select_row.pack(fill="x", pady=(0, PAD_SM))
         ctk.CTkButton(
             select_row, text="Выбрать видимые", command=lambda: self._set_visible_checks(True),
-            corner_radius=BTN_RADIUS, width=140, height=36, fg_color=BTN_SECONDARY
+            corner_radius=BTN_RADIUS, width=140, height=36, **secondary_style()
         ).pack(side="left", padx=PAD_SM)
         ctk.CTkButton(
             select_row, text="Снять", command=lambda: self._set_visible_checks(False),
-            corner_radius=BTN_RADIUS, width=80, height=36, fg_color=BTN_SECONDARY
+            corner_radius=BTN_RADIUS, width=80, height=36, **secondary_style()
         ).pack(side="left", padx=PAD_SM)
         ctk.CTkButton(
             select_row, text="Экспорт JSON", command=self._export_json,
-            corner_radius=BTN_RADIUS, width=100, height=36, fg_color=BTN_SECONDARY
+            corner_radius=BTN_RADIUS, width=100, height=36, **secondary_style()
         ).pack(side="right", padx=PAD_SM)
         ctk.CTkButton(
             select_row, text="Экспорт CSV", command=self._export_csv,
-            corner_radius=BTN_RADIUS, width=100, height=36, fg_color=BTN_SECONDARY
+            corner_radius=BTN_RADIUS, width=100, height=36, **secondary_style()
         ).pack(side="right", padx=PAD_SM)
         self.export_chats_btn = ctk.CTkButton(
             select_row, text="Экспорт выбранных", command=self._export_selected_places,
-            corner_radius=BTN_RADIUS, width=150, height=36, fg_color=BTN_SECONDARY
+            corner_radius=BTN_RADIUS, width=150, height=36, **secondary_style()
         )
         self.export_chats_btn.pack(side="right", padx=PAD_SM)
 
@@ -174,7 +171,7 @@ class PlacesFrame(ctk.CTkFrame):
         menu_row.pack(fill="x", pady=(0, PAD_SM))
         ctk.CTkLabel(menu_row, text="Смотреть:", font=font(weight="bold")).pack(side="left", padx=(0, PAD_SM))
         def _section_btn(label, key):
-            b = ctk.CTkButton(menu_row, text=label, command=lambda: self._set_section(key), corner_radius=BTN_RADIUS, width=90, height=32, fg_color=("gray75", "gray25"))
+            b = ctk.CTkButton(menu_row, text=label, command=lambda: self._set_section(key), corner_radius=BTN_RADIUS, width=90, height=32, fg_color=BTN_SECTION, hover_color=BTN_SECTION_HOVER, text_color=BTN_TEXT)
             b.pack(side="left", padx=2)
             return b
         self.btn_all = _section_btn("Все", "all")
@@ -211,12 +208,12 @@ class PlacesFrame(ctk.CTkFrame):
         bottom_row.pack(pady=PAD_SM)
         self.open_btn = ctk.CTkButton(
             bottom_row, text="Открыть", command=self._open_selected,
-            corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER
+            corner_radius=BTN_RADIUS, width=120, height=36, **accent_style()
         )
         self.open_btn.pack(side="left", padx=PAD_SM)
         self.delete_batch_btn = ctk.CTkButton(
             bottom_row, text="Удалить в выбранных чатах", command=self._delete_in_selected_places,
-            corner_radius=BTN_RADIUS, width=200, height=36, fg_color=DANGER, hover_color=DANGER_HOVER
+            corner_radius=BTN_RADIUS, width=200, height=36, **danger_style()
         )
         self.delete_batch_btn.pack(side="left", padx=PAD_SM)
 
@@ -238,7 +235,10 @@ class PlacesFrame(ctk.CTkFrame):
     def _update_section_buttons(self):
         for btn, k in [(self.btn_all, "all"), (self.btn_channels, "channels"), (self.btn_groups, "groups"), (self.btn_private, "private")]:
             if btn.winfo_exists():
-                btn.configure(fg_color=(ACCENT, ACCENT) if self.current_section == k else ("gray75", "gray25"))
+                if self.current_section == k:
+                    btn.configure(fg_color=(ACCENT, ACCENT), hover_color=ACCENT_HOVER, text_color=BTN_TEXT_ON_COLOR)
+                else:
+                    btn.configure(fg_color=BTN_SECTION, hover_color=BTN_SECTION_HOVER, text_color=BTN_TEXT)
 
     def _start_scan(self):
         if not get_current_session():
@@ -301,7 +301,7 @@ class PlacesFrame(ctk.CTkFrame):
         self._scanning = scanning
         self._paused = False
         if scanning:
-            self.scan_btn.configure(state="disabled", text=label or "Выполняется")
+            set_accent_enabled(self.scan_btn, False, text=label or "Выполняется")
             self.pause_btn.configure(state="normal", text="Пауза")
             self.stop_btn.configure(state="normal")
             self.export_chats_btn.configure(state="disabled")
@@ -310,7 +310,7 @@ class PlacesFrame(ctk.CTkFrame):
             self.progress.start()
         else:
             scan_paused.clear()
-            self.scan_btn.configure(state="normal", text="Сканировать")
+            set_accent_enabled(self.scan_btn, True, text="Сканировать")
             self.pause_btn.configure(state="disabled", text="Пауза")
             self.stop_btn.configure(state="disabled")
             self.export_chats_btn.configure(state="normal")
