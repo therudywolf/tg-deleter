@@ -36,13 +36,11 @@ def main():
     os.chdir(root)
 
     try:
-        import customtkinter as ctk
-        ctk_dir = os.path.dirname(ctk.__file__)
+        import customtkinter  # noqa: F401
     except Exception:
         print("Install customtkinter first: pip install -r requirements.txt")
         sys.exit(1)
 
-    ctk_data = ctk_dir if os.path.basename(ctk_dir) == "customtkinter" else os.path.join(ctk_dir, "customtkinter")
     sep = os.pathsep  # ; on Windows, : elsewhere
 
     icon = _ensure_icon(root)
@@ -57,7 +55,9 @@ def main():
         "--distpath", "dist",
         "--specpath", "build",
         "--workpath", "build",
-        f"--add-data={ctk_data}{sep}customtkinter",
+        # Only the data files of customtkinter (themes, fonts, icons). Adding the whole package folder
+        # also bundled its __pycache__, and those .pyc files carry the absolute path of the build folder.
+        "--collect-data", "customtkinter",
     ]
     if os.path.isdir(assets_dir):
         cmd.append(f"--add-data={assets_dir}{sep}assets")
