@@ -7,7 +7,7 @@
 """
 Ядро TG Deleter: api_config.json (API и скан), config.json (аккаунты/сессия), Pyrogram-клиент.
 """
-__version__ = "0.9.0-beta.1"
+__version__ = "0.9.0-beta.2"
 
 import os
 import sys

@@ -31,6 +31,7 @@ from core import (
     load_api_config,
     get_project_root,
 )
+from ui.plural import in_chats, messages
 from ui.queues import request_queue, response_queue, log_queue, scan_paused, scan_stop_requested
 from ui.theme import PAD, PAD_SM, SIDEBAR_WIDTH, font, set_theme
 from ui.logging_config import setup_file_logging
@@ -57,6 +58,11 @@ log = logging.getLogger("tg_deleter")
 _PROJECT_ROOT = get_project_root()
 _MAX_LOG_LINES = 1000
 _MAX_MSGS_PER_CYCLE = 200
+# Окно меньше этого не нужно: ниже по ширине в экране «Чаты» обрезаются кнопки, ниже по высоте боковая панель
+# не вмещает нижние кнопки. Проверяется tests/test_ui_layout.py.
+MIN_WIDTH = 1180
+MIN_HEIGHT = 680
+DEFAULT_GEOMETRY = "1280x800"
 
 
 def resource_path(*parts: str) -> str:
@@ -82,7 +88,7 @@ class App:
         set_theme(get_api_config().get("theme") or "dark")
         self.root = ctk.CTk()
         self.root.title("TG Deleter — удаление своих сообщений")
-        self.root.minsize(720, 500)
+        self.root.minsize(MIN_WIDTH, MIN_HEIGHT)
         self.root.configure(fg_color=("gray95", "#121212"))
         self._set_window_icon()
 
@@ -315,7 +321,7 @@ class App:
                     return
             except Exception:
                 pass
-        self.root.geometry("960x600")
+        self.root.geometry(DEFAULT_GEOMETRY)
 
     def _save_window_geometry(self):
         try:
@@ -466,8 +472,8 @@ class App:
         parallel_chats = get_export_parallel_chats()
         self.places_frame.set_scanning(True, label="Экспортирую")
         self.export_frame.start_export_progress(len(chat_ids), parallel_chats)
-        self.places_frame.status_label.configure(text=f"Бекап выбранных чатов: {len(chat_ids)}, параллельно: {parallel_chats}...")
-        self.export_frame.status_label.configure(text=f"Бекап выбранных чатов: {len(chat_ids)}, параллельно: {parallel_chats}...")
+        self.places_frame.status_label.configure(text=f"Экспорт выбранных чатов: {len(chat_ids)}, параллельно: {parallel_chats}...")
+        self.export_frame.status_label.configure(text=f"Экспорт выбранных чатов: {len(chat_ids)}, параллельно: {parallel_chats}...")
         request_queue.put(("export_chats", output_dir, chat_ids, export_options or {}))
 
     # ------------------------------------------------------------------
@@ -646,7 +652,7 @@ class App:
             if count == 0:
                 status = f"Проверено диалогов: {n}. Текущий: {short} (0 сообщений)"
             else:
-                status = f"Проверено диалогов: {n}. Текущий: {short} ({count} сообщ.)"
+                status = f"Проверено диалогов: {n}. Текущий: {short} ({messages(count)})"
         else:
             status = f"Проверено диалогов: {n}. Текущий: {short}"
         self.places_frame.status_label.configure(text=status)
@@ -785,7 +791,7 @@ class App:
             self.posts_frame.current_place.messages = []
             self.posts_frame.set_place(self.posts_frame.current_place)
         self.places_frame.status_label.configure(text="Выберите чат и нажмите «Открыть» или дважды щёлкните по карточке.")
-        messagebox.showinfo("Остановлено" if stopped else "Готово", "Удалено сообщений: %s в %s чатах." % (total_deleted, len(chat_ids)))
+        messagebox.showinfo("Остановлено" if stopped else "Готово", "Удалено: %s %s." % (messages(total_deleted), in_chats(len(chat_ids))))
 
     def _handle_export_progress(self, msg):
         if isinstance(msg, ExportProgressMsg):
@@ -800,22 +806,22 @@ class App:
             self.export_frame.update_export_progress(payload, current_title=current_title)
         if kind == "overall_start":
             self.places_frame.status_label.configure(
-                text="Бекап: чаты 0/%s, параллельно: %s..." % (
+                text="Экспорт: чаты 0/%s, параллельно: %s..." % (
                     payload.get("total_chats", 0),
                     payload.get("parallel_chats", get_export_parallel_chats()),
                 )
             )
-            self.export_frame.status_label.configure(text="Считаю объём истории перед бекапом...")
+            self.export_frame.status_label.configure(text="Считаю объём истории перед экспортом...")
         elif kind == "overall_progress":
             if payload.get("total_messages") is not None:
-                status = "Бекап: чаты %s/%s, сообщения %s/%s" % (
+                status = "Экспорт: чаты %s/%s, сообщения %s/%s" % (
                     payload.get("done_chats", 0),
                     payload.get("total_chats", 0),
                     payload.get("done_messages", 0),
                     payload.get("total_messages", 0),
                 )
             else:
-                status = "Бекап: чаты %s/%s, сообщения %s" % (
+                status = "Экспорт: чаты %s/%s, сообщения %s" % (
                     payload.get("done_chats", 0),
                     payload.get("total_chats", 0),
                     payload.get("done_messages", 0),
@@ -823,13 +829,13 @@ class App:
             self.places_frame.status_label.configure(text=status)
             self.export_frame.status_label.configure(text=status)
         elif kind == "chat_start":
-            self.places_frame.status_label.configure(text="Бекап: %s..." % payload.get("title", payload.get("chat_id", "")))
-            self.export_frame.status_label.configure(text="Бекап: %s..." % payload.get("title", payload.get("chat_id", "")))
+            self.places_frame.status_label.configure(text="Экспорт: %s..." % payload.get("title", payload.get("chat_id", "")))
+            self.export_frame.status_label.configure(text="Экспорт: %s..." % payload.get("title", payload.get("chat_id", "")))
         elif kind == "chat_progress":
             chat_total = payload.get("chat_total_messages")
             messages = payload.get("messages", 0)
             msg_part = f"{messages}/{chat_total}" if chat_total is not None else str(messages)
-            status = "Бекап: %s, сообщений: %s, медиа: %s" % (
+            status = "Экспорт: %s, сообщений: %s, медиа: %s" % (
                 payload.get("title", ""),
                 msg_part,
                 payload.get("media", 0),

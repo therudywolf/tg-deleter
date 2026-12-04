@@ -11,6 +11,7 @@ import customtkinter as ctk
 from tkinter import messagebox, filedialog
 
 from core import Place, get_current_session, get_scan_include_groups, get_scan_include_channels, get_scan_include_private, get_api_config, save_api_config
+from ui.plural import plural
 from ui.theme import (
     PAD,
     PAD_SM,
@@ -23,8 +24,10 @@ from ui.theme import (
     CARD_BG,
     SCROLL_FRAME_BG,
     BTN_SECONDARY,
+    ACCENT_TEXT_DISABLED,
     font,
 )
+from ui.widgets import PlaceholderEntry
 from ui.queues import request_queue, scan_paused, scan_stop_requested
 from ui.cache_export import export_places_to_csv, export_places_to_json
 from ui.tooltip import bind_tooltip
@@ -101,18 +104,22 @@ class PlacesFrame(ctk.CTkFrame):
             font=font(11), text_color="gray", justify="left", anchor="w", wraplength=720,
         )
         self._scope_hint.pack(anchor="w", pady=(2, 0))
+        # Подпись переносится по ширине блока, а не по фиксированным 720 пикселям.
+        scan_inner.bind("<Configure>", lambda e: self._scope_hint.configure(wraplength=max(240, scan_inner._reverse_widget_scaling(e.width) - 8)), add="+")
         bind_tooltip(
             self.depth_combo,
             "Берутся самые свежие N ваших сообщений в каждом чате, на какой бы глубине истории они ни лежали: "
             "Telegram сам отбирает ваши. «Без ограничения» собирает все: дольше, но полнее.",
         )
 
-        # Кнопки действий: основная + вторичные
+        # Кнопки действий в два ряда: сверху скан, ниже выбор и выгрузка. В одну строку они не помещались
+        # и обрезались у левого края.
         actions_row = ctk.CTkFrame(self, fg_color="transparent")
         actions_row.pack(fill="x", pady=(0, PAD_SM))
         self.scan_btn = ctk.CTkButton(
             actions_row, text="Сканировать", command=self._start_scan,
-            corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER
+            corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED,
         )
         self.scan_btn.pack(side="right", padx=PAD_SM)
         self.pause_btn = ctk.CTkButton(
@@ -130,28 +137,31 @@ class PlacesFrame(ctk.CTkFrame):
             ctk.CTkButton(
                 actions_row, text="Обновить из кэша", command=on_refresh_cache,
                 corner_radius=BTN_RADIUS, width=140, height=36, fg_color=BTN_SECONDARY
-            ).pack(side="right", padx=PAD_SM)
+            ).pack(side="left", padx=PAD_SM)
+
+        select_row = ctk.CTkFrame(self, fg_color="transparent")
+        select_row.pack(fill="x", pady=(0, PAD_SM))
         ctk.CTkButton(
-            actions_row, text="Экспорт CSV", command=self._export_csv,
+            select_row, text="Выбрать видимые", command=lambda: self._set_visible_checks(True),
+            corner_radius=BTN_RADIUS, width=140, height=36, fg_color=BTN_SECONDARY
+        ).pack(side="left", padx=PAD_SM)
+        ctk.CTkButton(
+            select_row, text="Снять", command=lambda: self._set_visible_checks(False),
+            corner_radius=BTN_RADIUS, width=80, height=36, fg_color=BTN_SECONDARY
+        ).pack(side="left", padx=PAD_SM)
+        ctk.CTkButton(
+            select_row, text="Экспорт JSON", command=self._export_json,
             corner_radius=BTN_RADIUS, width=100, height=36, fg_color=BTN_SECONDARY
         ).pack(side="right", padx=PAD_SM)
         ctk.CTkButton(
-            actions_row, text="Экспорт JSON", command=self._export_json,
+            select_row, text="Экспорт CSV", command=self._export_csv,
             corner_radius=BTN_RADIUS, width=100, height=36, fg_color=BTN_SECONDARY
         ).pack(side="right", padx=PAD_SM)
         self.export_chats_btn = ctk.CTkButton(
-            actions_row, text="Экспорт выбранных", command=self._export_selected_places,
+            select_row, text="Экспорт выбранных", command=self._export_selected_places,
             corner_radius=BTN_RADIUS, width=150, height=36, fg_color=BTN_SECONDARY
         )
         self.export_chats_btn.pack(side="right", padx=PAD_SM)
-        ctk.CTkButton(
-            actions_row, text="Выбрать видимые", command=lambda: self._set_visible_checks(True),
-            corner_radius=BTN_RADIUS, width=140, height=36, fg_color=BTN_SECONDARY
-        ).pack(side="right", padx=PAD_SM)
-        ctk.CTkButton(
-            actions_row, text="Снять", command=lambda: self._set_visible_checks(False),
-            corner_radius=BTN_RADIUS, width=80, height=36, fg_color=BTN_SECONDARY
-        ).pack(side="right", padx=PAD_SM)
 
         self.status_label = ctk.CTkLabel(self, text="Здесь появятся чаты с вашими сообщениями. Нажмите «Сканировать» или «Обновить из кэша».", text_color="gray")
         self.status_label.pack(fill="x", pady=(0, PAD_SM))
@@ -189,23 +199,26 @@ class PlacesFrame(ctk.CTkFrame):
         ctk.CTkLabel(toolbar, text="Поиск:").pack(side="left", padx=(0, PAD_SM))
         self.search_var = ctk.StringVar()
         self.search_var.trace_add("write", lambda *a: self._schedule_filter())
-        self.search_entry = ctk.CTkEntry(toolbar, placeholder_text="Название чата...", width=200, textvariable=self.search_var)
+        self.search_entry = PlaceholderEntry(toolbar, placeholder_text="Название чата...", width=200, textvariable=self.search_var)
         self.search_entry.pack(side="left")
 
         # Список чатов — карточки в скролле
         self.scroll = ctk.CTkScrollableFrame(self, fg_color=SCROLL_FRAME_BG, corner_radius=RADIUS)
         self.scroll.pack(fill="both", expand=True, pady=(0, PAD))
 
+        # Две кнопки в одном ряду, чтобы они не съедали высоту у списка в невысоком окне.
+        bottom_row = ctk.CTkFrame(self, fg_color="transparent")
+        bottom_row.pack(pady=PAD_SM)
         self.open_btn = ctk.CTkButton(
-            self, text="Открыть", command=self._open_selected,
+            bottom_row, text="Открыть", command=self._open_selected,
             corner_radius=BTN_RADIUS, width=120, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER
         )
-        self.open_btn.pack(pady=PAD_SM)
+        self.open_btn.pack(side="left", padx=PAD_SM)
         self.delete_batch_btn = ctk.CTkButton(
-            self, text="Удалить в выбранных чатах", command=self._delete_in_selected_places,
+            bottom_row, text="Удалить в выбранных чатах", command=self._delete_in_selected_places,
             corner_radius=BTN_RADIUS, width=200, height=36, fg_color=DANGER, hover_color=DANGER_HOVER
         )
-        self.delete_batch_btn.pack(pady=PAD_SM)
+        self.delete_batch_btn.pack(side="left", padx=PAD_SM)
 
     def _schedule_filter(self):
         if not self.winfo_exists():
@@ -419,7 +432,7 @@ class PlacesFrame(ctk.CTkFrame):
         if not selected:
             messagebox.showinfo("Удаление", "Отметьте чаты для удаления (галочка на карточке).")
             return
-        if not messagebox.askyesno("Подтверждение", f"Удалить все ваши сообщения в {len(selected)} выбранных чатах? (обход по ходу, без предварительного списка). Продолжить?"):
+        if not messagebox.askyesno("Подтверждение", f"Удалить все ваши сообщения в {len(selected)} {plural(len(selected), 'выбранном чате', 'выбранных чатах', 'выбранных чатах')}? (обход по ходу, без предварительного списка). Продолжить?"):
             return
         scan_paused.clear()
         scan_stop_requested.clear()

@@ -7,6 +7,7 @@
 """Reusable chat card widget for displaying Place items."""
 import customtkinter as ctk
 from core import Place
+from ui.plural import messages
 from ui.theme import PAD, PAD_SM, RADIUS, CARD_BG, font
 
 
@@ -54,7 +55,7 @@ class ChatCard(ctk.CTkFrame):
         else:
             text_col = ctk.CTkFrame(row, fg_color="transparent")
             text_col.pack(side="left", fill="x", expand=True)
-            label_text = f"{title_short}  \u00b7  {place.type_str}  \u00b7  {len(place.messages)} \u0441\u043e\u043e\u0431\u0449."
+            label_text = f"{title_short}  \u00b7  {place.type_str}  \u00b7  {messages(len(place.messages))}"
             lbl = ctk.CTkLabel(text_col, text=label_text, anchor="w", font=font(14, "bold"))
             lbl.pack(fill="x", anchor="w")
             if place.messages:

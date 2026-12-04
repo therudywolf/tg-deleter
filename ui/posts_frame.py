@@ -13,6 +13,7 @@ import customtkinter as ctk
 from tkinter import messagebox, filedialog
 
 from core import Place
+from ui.plural import chats, in_chats, messages, plural
 from ui.theme import (
     PAD,
     PAD_SM,
@@ -27,6 +28,7 @@ from ui.theme import (
     BTN_SECONDARY_DANGER,
     font,
 )
+from ui.widgets import PlaceholderEntry
 from ui.queues import request_queue, scan_paused, scan_stop_requested
 from ui.cache_export import export_messages_to_csv, export_messages_to_json
 from ui.tooltip import bind_tooltip
@@ -62,14 +64,14 @@ class PostsFrame(ctk.CTkFrame):
         ctk.CTkLabel(search_row, text="Поиск по тексту:").pack(side="left", padx=(0, PAD_SM))
         self.posts_search_var = ctk.StringVar()
         self.posts_search_var.trace_add("write", lambda *a: self._schedule_search())
-        ctk.CTkEntry(search_row, placeholder_text="Подстрока в превью сообщения...", textvariable=self.posts_search_var, width=300).pack(side="left")
+        PlaceholderEntry(search_row, placeholder_text="Подстрока в превью сообщения...", textvariable=self.posts_search_var, width=300).pack(side="left")
         date_row = ctk.CTkFrame(filter_inner, fg_color="transparent")
         date_row.pack(fill="x", pady=(PAD_SM, 0))
         ctk.CTkLabel(date_row, text="Удалять только за период:").pack(side="left", padx=(0, PAD_SM))
         self.date_from_var = ctk.StringVar()
         self.date_to_var = ctk.StringVar()
-        ctk.CTkEntry(date_row, placeholder_text="От (YYYY-MM-DD)", textvariable=self.date_from_var, width=120).pack(side="left", padx=PAD_SM)
-        ctk.CTkEntry(date_row, placeholder_text="До (YYYY-MM-DD)", textvariable=self.date_to_var, width=120).pack(side="left", padx=PAD_SM)
+        PlaceholderEntry(date_row, placeholder_text="От (YYYY-MM-DD)", textvariable=self.date_from_var, width=120).pack(side="left", padx=PAD_SM)
+        PlaceholderEntry(date_row, placeholder_text="До (YYYY-MM-DD)", textvariable=self.date_to_var, width=120).pack(side="left", padx=PAD_SM)
 
         self.scroll = ctk.CTkScrollableFrame(self, fg_color=SCROLL_FRAME_BG, corner_radius=RADIUS)
         self.scroll.pack(fill="both", expand=True, pady=(0, PAD))
@@ -229,7 +231,7 @@ class PostsFrame(ctk.CTkFrame):
         if not ids:
             messagebox.showinfo("Удаление", "Отметьте сообщения для удаления (или задайте период).")
             return
-        if not messagebox.askyesno("Подтверждение", f"Удалить {len(ids)} выбранных сообщений? Продолжить?"):
+        if not messagebox.askyesno("Подтверждение", f"Удалить {len(ids)} {plural(len(ids), 'выбранное сообщение', 'выбранных сообщения', 'выбранных сообщений')}? Продолжить?"):
             return
         scan_paused.clear()
         scan_stop_requested.clear()
@@ -245,7 +247,7 @@ class PostsFrame(ctk.CTkFrame):
             messagebox.showinfo("Удаление", "Нет сообщений в выбранном периоде.")
             return
         n = len(in_range)
-        if not messagebox.askyesno("Подтверждение", f"Удалить все {n} сообщений в этом чате (в выбранном периоде)? Продолжить?"):
+        if not messagebox.askyesno("Подтверждение", f"Удалить {messages(n)} в этом чате (в выбранном периоде)? Продолжить?"):
             return
         ids = [m[0] for m in in_range]
         scan_paused.clear()
@@ -261,12 +263,12 @@ class PostsFrame(ctk.CTkFrame):
             messagebox.showinfo("Удаление", "Нет других чатов с вашими сообщениями.")
             return
         total = sum(len(p.messages) for p in others)
-        chat_list = "\n".join(f"  \u2022 {p.title} ({len(p.messages)} \u0441\u043e\u043e\u0431\u0449.)" for p in others[:15])
+        chat_list = "\n".join(f"  • {p.title} ({messages(len(p.messages))})" for p in others[:15])
         if len(others) > 15:
-            chat_list += f"\n  ... \u0438 \u0435\u0449\u0451 {len(others) - 15} \u0447\u0430\u0442\u043e\u0432"
+            chat_list += f"\n  …и ещё {chats(len(others) - 15)}"
         if not messagebox.askyesno(
             "Подтверждение",
-            f"Удалить {total} сообщений в {len(others)} чатах?\n\n{chat_list}\n\nВ текущем чате ничего не удалится. Продолжить?"
+            f"Удалить {messages(total)} {in_chats(len(others))}?\n\n{chat_list}\n\nВ текущем чате ничего не удалится. Продолжить?"
         ):
             return
         scan_paused.clear()

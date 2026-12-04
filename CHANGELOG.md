@@ -5,6 +5,37 @@ All notable changes to TG Deleter are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0-beta.2] — 2026-12-04
+
+Layout and wording fixes found while taking screenshots of the real window.
+
+### Fixed
+- **Sidebar buttons disappeared in a window shorter than about 1170 px.** «Сбросить кэш», «Выйти из аккаунта»,
+  «Удалить аккаунт» and «Выход» were squeezed out by a spacer packed before them. The sidebar column is now a grid:
+  the bottom buttons always keep their place, the account list gives way first, and in a low window the avatar,
+  username and phone fold away
+- **«Чаты»: the row of action buttons was clipped** («Выбрать видимые» lost its left edge). It is now two rows:
+  scan controls on top, selection and export below. «Открыть» and «Удалить в выбранных чатах» share one row so the
+  list keeps more height. The scope hint wraps to the width of its block
+- **Export: the progress bar and status line overlapped the last list row.** They now sit under the list
+- **The disabled accent buttons («Экспорт», «Сканировать», «Найти чаты» and the like) were unreadable**: grey text on
+  light blue. Their disabled text is now dark
+- **Table headers on «Участники» and «Экспорт» were ~17 px to the right of their columns.** The header now leaves room
+  for the scrollbar
+- **Confirmation dialogs cut off the note at the right** in a narrow window; the text now wraps to the dialog width
+- **Placeholders in entry fields never appeared** («Название чата...», «Подстрока в превью сообщения...», the
+  login and settings fields): customtkinter hides a placeholder when the field has a `textvariable`, and all of
+  them do. `ui/widgets.py` draws the hint itself and leaves the variable alone
+- Minimum window size is 1180x680 (was 720x500, where several screens were cut off); the default window is
+  1280x800 (was 960x600)
+
+### Changed
+- Russian plurals instead of «чат(ов)»: «4 чата», «1 сообщение», «в 3 чатах» (`ui/plural.py`). In confirmations
+  the question comes first and the person is on a line of their own, so no case form of the name is needed
+- One word for one feature: the export controls say «Экспорт» (was «Бекап»): «Экспорт медиа», «Экспортировать
+  выбранные», «Экспорт: чаты 1/4, …» in the status line
+- «Аудио/voice» is now «Аудио и голосовые»
+
 ## [0.9.0-beta.1] — 2026-12-03
 
 First public release. The code below was finished on 2026-08-21; the Security and Documentation

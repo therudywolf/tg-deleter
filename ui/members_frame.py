@@ -19,6 +19,7 @@ from core import (
     _peer_kind,
     pending_bans,
 )
+from ui.plural import chats, in_chats, of_chats
 from ui.theme import (
     PAD,
     PAD_SM,
@@ -30,12 +31,15 @@ from ui.theme import (
     SCROLL_FRAME_BG,
     BTN_SECONDARY,
     PANEL_BG,
+    SCROLLBAR_GUTTER,
+    ACCENT_TEXT_DISABLED,
     BORDER,
     TEXT_MUTED,
     DANGER,
     DANGER_HOVER,
     font,
 )
+from ui.widgets import PlaceholderEntry
 from ui.queues import scan_paused, scan_stop_requested
 from ui.tooltip import bind_tooltip
 from ui.admins_dialog import AdminsDialog
@@ -185,7 +189,7 @@ class MembersFrame(ctk.CTkFrame):
         user_row.pack(fill="x")
         ctk.CTkLabel(user_row, text="Кто:").pack(side="left", padx=(0, PAD_SM))
         self.user_var = ctk.StringVar()
-        self.user_entry = ctk.CTkEntry(
+        self.user_entry = PlaceholderEntry(
             user_row, placeholder_text="@username, ID или +телефон", width=280, textvariable=self.user_var
         )
         self.user_entry.pack(side="left")
@@ -193,6 +197,7 @@ class MembersFrame(ctk.CTkFrame):
         self.find_user_btn = ctk.CTkButton(
             user_row, text="Найти", command=self._resolve_user, corner_radius=BTN_RADIUS,
             width=100, height=32, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED,
         )
         self.find_user_btn.pack(side="left", padx=PAD_SM)
         self.user_label = ctk.CTkLabel(
@@ -256,7 +261,8 @@ class MembersFrame(ctk.CTkFrame):
         self.actions.pack(fill="x", pady=(PAD_SM, 0))
         self.find_chats_btn = ctk.CTkButton(
             self.actions, text="Найти чаты", command=self._find_chats, corner_radius=BTN_RADIUS,
-            width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER, state="disabled",
+            width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED, state="disabled",
         )
         self.remove_btn = ctk.CTkButton(
             self.actions, text="Удалить из выбранных", command=self._remove_selected, corner_radius=BTN_RADIUS,
@@ -274,6 +280,7 @@ class MembersFrame(ctk.CTkFrame):
         self.load_chats_btn = ctk.CTkButton(
             self.actions, text="Загрузить чаты", command=self._load_chats, corner_radius=BTN_RADIUS,
             width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED,
         )
         self.add_btn = ctk.CTkButton(
             self.actions, text="Добавить в выбранные", command=self._add_selected, corner_radius=BTN_RADIUS,
@@ -282,6 +289,7 @@ class MembersFrame(ctk.CTkFrame):
         self.load_bans_btn = ctk.CTkButton(
             self.actions, text="Показать баны", command=self.load_pending_bans, corner_radius=BTN_RADIUS,
             width=150, height=36, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED,
         )
         bind_tooltip(
             self.load_bans_btn,
@@ -329,7 +337,7 @@ class MembersFrame(ctk.CTkFrame):
         ctk.CTkLabel(tools, text="Поиск:").pack(side="left", padx=(0, PAD_SM))
         self.search_var = ctk.StringVar()
         self.search_var.trace_add("write", lambda *_a: self._schedule_filter())
-        ctk.CTkEntry(tools, placeholder_text="Название чата...", width=240, textvariable=self.search_var).pack(side="left")
+        PlaceholderEntry(tools, placeholder_text="Название чата...", width=240, textvariable=self.search_var).pack(side="left")
         ctk.CTkButton(
             tools, text="Снять", command=lambda: self._set_visible_checks(False),
             corner_radius=BTN_RADIUS, width=80, height=28, fg_color=BTN_SECONDARY,
@@ -342,6 +350,8 @@ class MembersFrame(ctk.CTkFrame):
         header = ctk.CTkFrame(self, fg_color=("gray85", "gray16"), corner_radius=0, height=28)
         header.pack(fill="x")
         header.pack_propagate(False)
+        # Место под полосу прокрутки списка: строки заканчиваются левее неё, шапка должна так же.
+        ctk.CTkLabel(header, text="", width=SCROLLBAR_GUTTER).pack(side="right")
         ctk.CTkLabel(header, text="", width=42).pack(side="left")
         ctk.CTkLabel(header, text="Чат", anchor="w", font=font(12, "bold"), text_color=TEXT_MUTED).pack(
             side="left", fill="x", expand=True, padx=(0, PAD_SM)
@@ -464,7 +474,7 @@ class MembersFrame(ctk.CTkFrame):
         verb = {"remove": "Повторить удаление", "add": "Повторить добавление",
                 "unban": "Повторить снятие бана"}.get(action, "Повторить")
         if not confirm_action(
-            self.winfo_toplevel(), "Повтор", "%s в %s чат(ах)?" % (verb, len(pairs)),
+            self.winfo_toplevel(), "Повтор", "%s %s?" % (verb, in_chats(len(pairs))),
             items=[t for _cid, t in pairs],
             note="В прошлый раз здесь не получилось. Причины видны в списке.",
             danger=action == "remove",
@@ -555,8 +565,9 @@ class MembersFrame(ctk.CTkFrame):
             messagebox.showinfo("Участники", "Отметьте хотя бы один чат.")
             return
         ban = bool(self.ban_var.get())
-        summary = "%s %s из %s чат(ов)?" % (
-            "Удалить и забанить" if ban else "Удалить", self.target.summary, len(pairs),
+        # Имя человека отдельной строкой: в предложении ему нужен падеж, а он зависит от имени.
+        summary = "%s %s?\n%s" % (
+            "Удалить и забанить" if ban else "Удалить", in_chats(len(pairs)), self.target.summary,
         )
         note = ("Забаненный не вернётся сам. Откатить можно на вкладке «Снять бан» — "
                 "операция записывается в журнал."
@@ -585,7 +596,7 @@ class MembersFrame(ctk.CTkFrame):
         ack = "Понимаю риск ограничений за массовые приглашения" if len(pairs) > BULK_THRESHOLD else None
         if not confirm_action(
             self.winfo_toplevel(), "Добавление участника",
-            "Добавить %s в %s чат(ов)?" % (self.target.summary, len(pairs)),
+            "Добавить в %s?\n%s" % (chats(len(pairs)), self.target.summary),
             items=[t for _cid, t in pairs],
             note="Telegram может отказать из-за настроек приватности человека, "
                  "а массовые приглашения — привести к ограничениям аккаунта.",
@@ -613,7 +624,7 @@ class MembersFrame(ctk.CTkFrame):
         whose = self.target.summary
         if not confirm_action(
             self.winfo_toplevel(), "Снятие бана",
-            "Снять бан с %s в %s чат(ах)?" % (whose, len(pairs)),
+            "Снять бан %s?\n%s" % (in_chats(len(pairs)), whose),
             items=[t for _cid, t in pairs],
             note="Человек не вернётся сам: бан снимается, но зайти он должен по ссылке.",
             confirm_text="Снять бан",
@@ -808,7 +819,7 @@ class MembersFrame(ctk.CTkFrame):
         self._apply_filter()
         title = "Остановлено" if stopped else "Готово"
         verb = {"remove": "Удалено", "add": "Добавлено", "unban": "Бан снят"}.get(action, "Обработано")
-        summary = "%s: %s из %s чатов." % (verb, ok, len(results))
+        summary = "%s: %s %s." % (verb, ok, of_chats(len(results)))
         self.progress.finish(title, ok=not stopped and not failed)
         self.status_label.configure(text=summary)
         details = "\n".join("• %s — %s" % (r.title, r.note) for r in results if not r.ok)

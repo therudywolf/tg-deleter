@@ -28,6 +28,7 @@ from pyrogram.errors import (
 
 from core import get_project_root
 from ui.theme import PAD, PAD_SM, BTN_RADIUS, ACCENT, ACCENT_HOVER, font
+from ui.widgets import PlaceholderEntry
 
 log = logging.getLogger("tg_deleter")
 
@@ -92,12 +93,12 @@ class LoginDialog(ctk.CTkToplevel):
 
         ctk.CTkLabel(self._step1, text="Имя сессии (латиница, цифры, _ -):", anchor="w", font=font(12)).pack(fill="x", pady=(0, 2))
         self._name_var = ctk.StringVar()
-        self._name_entry = ctk.CTkEntry(self._step1, textvariable=self._name_var, placeholder_text="my_account", width=300, font=font(13))
+        self._name_entry = PlaceholderEntry(self._step1, textvariable=self._name_var, placeholder_text="my_account", width=300, font=font(13))
         self._name_entry.pack(fill="x", pady=(0, PAD_SM))
 
         ctk.CTkLabel(self._step1, text="Номер телефона (с кодом страны):", anchor="w", font=font(12)).pack(fill="x", pady=(0, 2))
         self._phone_var = ctk.StringVar()
-        self._phone_entry = ctk.CTkEntry(self._step1, textvariable=self._phone_var, placeholder_text="+79001234567", width=300, font=font(13))
+        self._phone_entry = PlaceholderEntry(self._step1, textvariable=self._phone_var, placeholder_text="+79001234567", width=300, font=font(13))
         self._phone_entry.pack(fill="x", pady=(0, PAD))
         self._phone_entry.bind("<Return>", lambda _e: self._on_send_code())
 
@@ -112,7 +113,7 @@ class LoginDialog(ctk.CTkToplevel):
 
         ctk.CTkLabel(self._step2, text="Код из Telegram:", anchor="w", font=font(12)).pack(fill="x", pady=(0, 2))
         self._code_var = ctk.StringVar()
-        self._code_entry = ctk.CTkEntry(self._step2, textvariable=self._code_var, placeholder_text="12345", width=300, font=font(13))
+        self._code_entry = PlaceholderEntry(self._step2, textvariable=self._code_var, placeholder_text="12345", width=300, font=font(13))
         self._code_entry.pack(fill="x", pady=(0, PAD))
         self._code_entry.bind("<Return>", lambda _e: self._on_sign_in())
 
@@ -134,7 +135,7 @@ class LoginDialog(ctk.CTkToplevel):
 
         ctk.CTkLabel(self._step3, text="Облачный пароль (2FA):", anchor="w", font=font(12)).pack(fill="x", pady=(0, 2))
         self._pass_var = ctk.StringVar()
-        self._pass_entry = ctk.CTkEntry(self._step3, textvariable=self._pass_var, show="*", placeholder_text="Пароль", width=300, font=font(13))
+        self._pass_entry = PlaceholderEntry(self._step3, textvariable=self._pass_var, show="*", placeholder_text="Пароль", width=300, font=font(13))
         self._pass_entry.pack(fill="x", pady=(0, PAD))
         self._pass_entry.bind("<Return>", lambda _e: self._on_check_password())
 

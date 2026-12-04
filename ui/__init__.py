@@ -6,4 +6,4 @@
 
 # UI package for TG Deleter
 
-__version__ = "0.9.0-beta.1"
+__version__ = "0.9.0-beta.2"

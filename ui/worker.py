@@ -36,6 +36,7 @@ from core import (
     get_export_message_limit,
     get_project_root,
 )
+from ui.plural import messages
 from ui.queues import request_queue, response_queue, scan_paused, scan_stop_requested
 from ui.messages import (
     MeMsg, ScanProgressMsg, ScanPlaceMsg, ScanDoneMsg,
@@ -209,7 +210,7 @@ def worker_loop():
                                 log.debug("worker: put delete_all_no_scan_done")
                             elif req[0] == "delete_here":
                                 cid, ids = req[1], req[2]
-                                response_queue.put(DeleteOpStatusMsg(text=f"Удаляю {len(ids)} сообщений в чате {cid}..."))
+                                response_queue.put(DeleteOpStatusMsg(text=f"Удаляю {messages(len(ids))} в чате {cid}..."))
                                 deleted_ids = await delete_message_ids(cid, ids, pause_event=scan_paused, stop_event=scan_stop_requested)
                                 response_queue.put(DeleteDoneMsg(chat_id=cid, deleted_ids=deleted_ids, stopped=scan_stop_requested.is_set()))
                                 log.debug("worker: put delete_done")

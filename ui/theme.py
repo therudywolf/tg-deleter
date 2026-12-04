@@ -53,6 +53,10 @@ CARD_BG = ("gray85", "gray20")
 SCROLL_FRAME_BG = ("gray90", "gray17")
 ROW_BG = ("gray92", "gray22")
 ROW_HOVER = ("gray78", "gray27")
+# Ширина полосы прокрутки списка: шапка таблицы отступает на неё справа, иначе заголовки не попадают в колонки.
+SCROLLBAR_GUTTER = 17
+# Текст выключенной кнопки на акцентном фоне: серый по умолчанию на голубом почти не читается.
+ACCENT_TEXT_DISABLED = ("#0B3550", "#0B3550")
 PANEL_BG = ("gray92", "gray18")
 BORDER = ("gray82", "gray27")
 TEXT_MUTED = ("gray40", "gray65")

@@ -12,6 +12,7 @@
 """
 import customtkinter as ctk
 
+from ui.plural import chats
 from ui.theme import (
     PAD,
     PAD_SM,
@@ -28,6 +29,8 @@ from ui.theme import (
 )
 
 ITEMS_SHOWN = 200
+WRAP_DEFAULT = 640
+WRAP_MIN = 200
 
 
 class ConfirmDialog(ctk.CTkToplevel):
@@ -46,15 +49,22 @@ class ConfirmDialog(ctk.CTkToplevel):
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=PAD, pady=(PAD, PAD_SM))
-        ctk.CTkLabel(body, text=summary, anchor="w", justify="left", font=font(14),
-                     wraplength=640).pack(fill="x")
+        # Подписи переносятся по ширине окна, а не по фиксированным пикселям: иначе в узком окне хвост строки обрезается.
+        self._wrapped = []
+        summary_label = ctk.CTkLabel(body, text=summary, anchor="w", justify="left", font=font(14),
+                                     wraplength=WRAP_DEFAULT)
+        summary_label.pack(fill="x")
+        self._wrapped.append(summary_label)
         if note:
-            ctk.CTkLabel(body, text=note, anchor="w", justify="left", font=font(12),
-                         text_color=TEXT_MUTED, wraplength=640).pack(fill="x", pady=(PAD_SM, 0))
+            note_label = ctk.CTkLabel(body, text=note, anchor="w", justify="left", font=font(12),
+                                      text_color=TEXT_MUTED, wraplength=WRAP_DEFAULT)
+            note_label.pack(fill="x", pady=(PAD_SM, 0))
+            self._wrapped.append(note_label)
+        self.bind("<Configure>", self._rewrap, add="+")
 
         items = list(items)
         if items:
-            ctk.CTkLabel(body, text="Затронет %s чат(ов):" % len(items), anchor="w",
+            ctk.CTkLabel(body, text="Затронет %s:" % chats(len(items)), anchor="w",
                          font=font(12, "bold"), text_color=TEXT_MUTED).pack(fill="x", pady=(PAD_SM, 2))
             self.scroll = ctk.CTkScrollableFrame(body, fg_color=SCROLL_FRAME_BG, corner_radius=RADIUS,
                                                  height=180)
@@ -98,6 +108,14 @@ class ConfirmDialog(ctk.CTkToplevel):
         self._sync()
         self.bind("<Escape>", lambda _e: self._cancel())
         self.protocol("WM_DELETE_WINDOW", self._cancel)
+
+    def _rewrap(self, event=None):
+        if event is not None and event.widget is not self:
+            return
+        # winfo_width в пикселях экрана, wraplength у CTkLabel задаётся в логических: переводим.
+        width = self._reverse_window_scaling(self.winfo_width()) - 2 * PAD - 2
+        for label in self._wrapped:
+            label.configure(wraplength=max(WRAP_MIN, width))
 
     def _sync(self):
         self.confirm_btn.configure(state="normal" if self.ack_var.get() else "disabled")

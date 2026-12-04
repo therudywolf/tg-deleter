@@ -23,10 +23,13 @@ from ui.theme import (
     SCROLL_FRAME_BG,
     BTN_SECONDARY,
     PANEL_BG,
+    SCROLLBAR_GUTTER,
+    ACCENT_TEXT_DISABLED,
     BORDER,
     TEXT_MUTED,
     font,
 )
+from ui.widgets import PlaceholderEntry
 from ui.queues import scan_paused, scan_stop_requested
 from ui.chat_card import ChatCard
 
@@ -74,7 +77,7 @@ class ExportFrame(ctk.CTkFrame):
 
         media_block = ctk.CTkFrame(inner, fg_color="transparent")
         media_block.pack(fill="x", pady=(PAD_SM, 0))
-        ctk.CTkLabel(media_block, text="Бекап медиа:").pack(anchor="w")
+        ctk.CTkLabel(media_block, text="Экспорт медиа:").pack(anchor="w")
         self.include_media_var = ctk.BooleanVar(value=get_export_include_media())
         ctk.CTkCheckBox(
             media_block,
@@ -97,7 +100,7 @@ class ExportFrame(ctk.CTkFrame):
             ("photos", "Фото"),
             ("videos", "Видео"),
             ("documents", "Файлы"),
-            ("audio", "Аудио/voice"),
+            ("audio", "Аудио и голосовые"),
             ("stickers", "Стикеры/GIF"),
             ("other", "Прочее"),
         )):
@@ -117,11 +120,12 @@ class ExportFrame(ctk.CTkFrame):
             height=36,
             fg_color=ACCENT,
             hover_color=ACCENT_HOVER,
+            text_color_disabled=ACCENT_TEXT_DISABLED,
         )
         self.load_btn.pack(side="right", padx=PAD_SM)
         self.export_btn = ctk.CTkButton(
             actions,
-            text="Запустить бекап выбранных",
+            text="Экспортировать выбранные",
             command=self._export_selected,
             corner_radius=BTN_RADIUS,
             width=210,
@@ -189,7 +193,7 @@ class ExportFrame(ctk.CTkFrame):
         ctk.CTkLabel(tools, text="Поиск:").pack(side="left", padx=(0, PAD_SM))
         self.search_var = ctk.StringVar()
         self.search_var.trace_add("write", lambda *_a: self._schedule_filter())
-        ctk.CTkEntry(tools, placeholder_text="Название чата...", width=260, textvariable=self.search_var).pack(side="left")
+        PlaceholderEntry(tools, placeholder_text="Название чата...", width=260, textvariable=self.search_var).pack(side="left")
 
         self.progress = ctk.CTkProgressBar(self, mode="indeterminate", height=4)
         self.progress.pack(fill="x", pady=(0, PAD))
@@ -202,14 +206,19 @@ class ExportFrame(ctk.CTkFrame):
         self.progress_detail_label.pack(fill="x", pady=(0, PAD_SM))
         self.progress_detail_label.pack_forget()
 
-        header = ctk.CTkFrame(self, fg_color=("gray85", "gray16"), corner_radius=0, height=28)
+        # Заголовок и список в общем контейнере: полосы хода пакуются перед ним и остаются под списком.
+        self.list_area = ctk.CTkFrame(self, fg_color="transparent")
+        self.list_area.pack(fill="both", expand=True)
+        header = ctk.CTkFrame(self.list_area, fg_color=("gray85", "gray16"), corner_radius=0, height=28)
         header.pack(fill="x")
         header.pack_propagate(False)
+        # Место под полосу прокрутки списка: строки заканчиваются левее неё, шапка должна так же.
+        ctk.CTkLabel(header, text="", width=SCROLLBAR_GUTTER).pack(side="right")
         ctk.CTkLabel(header, text="", width=42).pack(side="left")
         ctk.CTkLabel(header, text="Диалог", anchor="w", font=font(12, "bold"), text_color=TEXT_MUTED).pack(side="left", fill="x", expand=True, padx=(0, PAD_SM))
         ctk.CTkLabel(header, text="Тип", width=130, anchor="w", font=font(12, "bold"), text_color=TEXT_MUTED).pack(side="right", padx=(0, PAD_SM))
 
-        self.scroll = ctk.CTkScrollableFrame(self, fg_color=SCROLL_FRAME_BG, corner_radius=0)
+        self.scroll = ctk.CTkScrollableFrame(self.list_area, fg_color=SCROLL_FRAME_BG, corner_radius=0)
         self.scroll.pack(fill="both", expand=True)
         self._update_counters()
 
@@ -260,15 +269,16 @@ class ExportFrame(ctk.CTkFrame):
         self._export_done_chats = 0
         self._export_total_messages = None
         self._export_done_messages = 0
-        self.load_btn.configure(state="disabled", text="Бекап")
+        self.load_btn.configure(state="disabled", text="Экспорт")
         self.export_btn.configure(state="disabled")
         self.pause_btn.configure(state="normal", text="Пауза")
         self.stop_btn.configure(state="normal")
         self.progress.stop()
         self.progress.pack_forget()
-        self.export_progress.pack(fill="x", pady=(0, PAD_SM))
+        # Под списком и до него в очереди упаковки: иначе при нехватке места полоса налезает на последнюю строку.
+        self.progress_detail_label.pack(side="bottom", fill="x", pady=(PAD_SM, 0), before=self.list_area)
+        self.export_progress.pack(side="bottom", fill="x", pady=(PAD_SM, 0), before=self.list_area)
         self.export_progress.set(0)
-        self.progress_detail_label.pack(fill="x", pady=(0, PAD_SM))
         parallel_text = f", параллельно: {parallel_chats}" if parallel_chats else ""
         self.progress_detail_label.configure(text=f"Чаты: 0/{self._export_total_chats}{parallel_text}. Сообщения: 0.")
 
@@ -319,7 +329,7 @@ class ExportFrame(ctk.CTkFrame):
             self.export_btn.configure(state="disabled")
             self.pause_btn.configure(state="normal", text="Пауза")
             self.stop_btn.configure(state="normal")
-            self.progress.pack(fill="x", pady=(0, PAD))
+            self.progress.pack(side="bottom", fill="x", pady=(PAD_SM, 0), before=self.list_area)
             self.progress.start()
         else:
             scan_paused.clear()

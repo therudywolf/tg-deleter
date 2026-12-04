@@ -19,6 +19,7 @@ from ui.theme import PAD, PAD_SM, BTN_RADIUS, RADIUS, SIDEBAR_WIDTH, ACCENT, ACC
 
 _PROJECT_ROOT = get_project_root()
 AVATAR_SIZE_SMALL = 36
+ACCOUNTS_MIN_HEIGHT = 112  # список аккаунтов ужимается до двух строк, но не меньше
 
 
 def _get_cached_avatar(session_name: str) -> str | None:
@@ -57,6 +58,7 @@ class SidebarFrame(ctk.CTkFrame):
         super().__init__(parent, width=SIDEBAR_WIDTH, fg_color=SIDEBAR_BG, corner_radius=0,
                          border_width=1, border_color=SIDEBAR_BORDER, **kw)
         self.pack_propagate(False)
+        self.grid_propagate(False)
         self.on_quit = on_quit
         self.on_switch_account = on_switch_account
         self.on_show_chats = on_show_chats
@@ -70,81 +72,104 @@ class SidebarFrame(ctk.CTkFrame):
         self._nav_buttons = {}
         self._log_active = False
 
-        ctk.CTkLabel(self, text="Аккаунты", font=font(12, "bold"), anchor="w").pack(fill="x", padx=PAD, pady=(PAD, PAD_SM))
+        # Колонка на grid: строка со списком аккаунтов растягивается и ужимается, поэтому нижние кнопки
+        # остаются видны при любой высоте окна, а при нехватке места уступает именно список аккаунтов.
+        self.grid_columnconfigure(0, weight=1)
+        self._row = 0
+        self._compact = False
+        self._full_height = None
+        self._placed = []  # (виджет, вертикальные отступы) для расчёта высоты, когда видно всё
+
+        def place(widget, row_weight=0, minsize=0, **grid):
+            grid.setdefault("sticky", "ew")
+            widget.grid(row=self._row, column=0, **grid)
+            pady = grid.get("pady", 0)
+            self._placed.append((widget, sum(pady) if isinstance(pady, tuple) else 2 * pady))
+            self.grid_rowconfigure(self._row, weight=row_weight, minsize=minsize)
+            self._row += 1
+
+        place(ctk.CTkLabel(self, text="Аккаунты", font=font(12, "bold"), anchor="w"), padx=PAD, pady=(PAD, PAD_SM))
         self.accounts_scroll = ctk.CTkScrollableFrame(self, fg_color="transparent", height=160)
-        self.accounts_scroll.pack(fill="x", padx=PAD_SM, pady=(0, PAD_SM))
+        place(self.accounts_scroll, row_weight=1, minsize=ACCOUNTS_MIN_HEIGHT, sticky="nsew", padx=PAD_SM, pady=(0, PAD_SM))
         btn_row = ctk.CTkFrame(self, fg_color="transparent")
-        btn_row.pack(fill="x", padx=PAD_SM)
+        place(btn_row, padx=PAD_SM)
         ctk.CTkButton(btn_row, text="Добавить", command=self._add_account, corner_radius=BTN_RADIUS, height=32, fg_color=ACCENT, hover_color=ACCENT_HOVER, width=100).pack(side="left", padx=(0, 4))
         ctk.CTkButton(btn_row, text="Удалить", command=self._remove_selected_account, corner_radius=BTN_RADIUS, height=32, fg_color=("gray55", "gray40"), width=70).pack(side="left")
         self._refresh_accounts_list()
-        sep1 = ctk.CTkFrame(self, height=1, fg_color=("gray70", "gray35"))
-        sep1.pack(fill="x", padx=PAD, pady=PAD_SM)
+        self._sep_top = ctk.CTkFrame(self, height=1, fg_color=("gray70", "gray35"))
+        place(self._sep_top, padx=PAD, pady=PAD_SM)
         self.avatar_frame = ctk.CTkFrame(self, width=64, height=64, corner_radius=32, fg_color=("gray75", "gray30"))
         self.avatar_frame.pack_propagate(False)
-        self.avatar_frame.pack(pady=(PAD_SM, PAD_SM))
+        place(self.avatar_frame, sticky="", pady=(PAD_SM, PAD_SM))
         self.avatar_placeholder = ctk.CTkLabel(self.avatar_frame, text="?", font=font(24))
         self.avatar_placeholder.pack(expand=True)
         self.name_label = ctk.CTkLabel(self, text="Загрузка…", font=font(14, "bold"), wraplength=SIDEBAR_WIDTH - PAD * 2)
-        self.name_label.pack(fill="x", padx=PAD, pady=(0, 2))
+        place(self.name_label, padx=PAD, pady=(0, 2))
         self.username_label = ctk.CTkLabel(self, text="", font=font(12), text_color="gray", wraplength=SIDEBAR_WIDTH - PAD * 2)
-        self.username_label.pack(fill="x", padx=PAD, pady=(0, 2))
+        place(self.username_label, padx=PAD, pady=(0, 2))
         self.phone_label = ctk.CTkLabel(self, text="", font=font(11), text_color="gray", wraplength=SIDEBAR_WIDTH - PAD * 2)
-        self.phone_label.pack(fill="x", padx=PAD, pady=(0, 2))
+        place(self.phone_label, padx=PAD, pady=(0, 2))
         self.status_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.status_frame.pack(fill="x", padx=PAD, pady=(0, 2))
+        place(self.status_frame, padx=PAD, pady=(0, 2))
         self.status_dot = ctk.CTkLabel(self.status_frame, text="●", font=font(10), text_color=("gray60", "gray50"), width=16)
         self.status_dot.pack(side="left")
         self.status_text = ctk.CTkLabel(self.status_frame, text="Не подключён", font=font(11), text_color="gray")
         self.status_text.pack(side="left", padx=(2, 0))
-        sep = ctk.CTkFrame(self, height=1, fg_color=("gray70", "gray35"))
-        sep.pack(fill="x", padx=PAD, pady=PAD_SM)
-        ctk.CTkLabel(self, text="Разделы", font=font(12, "bold"), anchor="w").pack(fill="x", padx=PAD, pady=(0, PAD_SM))
-        self.btn_chats = ctk.CTkButton(
-            self, text="Чаты", command=self._on_chats_click, corner_radius=BTN_RADIUS, height=36,
-            fg_color=ACCENT, hover_color=ACCENT_HOVER, anchor="w"
-        )
-        self.btn_chats.pack(fill="x", padx=PAD_SM, pady=2)
-        self._nav_buttons["chats"] = self.btn_chats
+        self._sep_nav = ctk.CTkFrame(self, height=1, fg_color=("gray70", "gray35"))
+        place(self._sep_nav, padx=PAD, pady=PAD_SM)
+        place(ctk.CTkLabel(self, text="Разделы", font=font(12, "bold"), anchor="w"), padx=PAD, pady=(0, PAD_SM))
+
+        def nav_button(key, text, command, **extra):
+            btn = ctk.CTkButton(
+                self, text=text, command=command, corner_radius=BTN_RADIUS, height=36, anchor="w",
+                fg_color=extra.pop("fg_color", ("gray70", "gray30")),
+                hover_color=extra.pop("hover_color", ("gray65", "gray35")),
+            )
+            place(btn, padx=PAD_SM, pady=2)
+            self._nav_buttons[key] = btn
+
+        nav_button("chats", "Чаты", self._on_chats_click, fg_color=ACCENT, hover_color=ACCENT_HOVER)
         if self.on_show_export:
-            btn = ctk.CTkButton(
-                self, text="Экспорт", command=self.on_show_export, corner_radius=BTN_RADIUS, height=36,
-                fg_color=("gray70", "gray30"), hover_color=("gray65", "gray35"), anchor="w"
-            )
-            btn.pack(fill="x", padx=PAD_SM, pady=2)
-            self._nav_buttons["export"] = btn
+            nav_button("export", "Экспорт", self.on_show_export)
         if self.on_show_members:
-            btn = ctk.CTkButton(
-                self, text="Участники", command=self.on_show_members, corner_radius=BTN_RADIUS, height=36,
-                fg_color=("gray70", "gray30"), hover_color=("gray65", "gray35"), anchor="w"
-            )
-            btn.pack(fill="x", padx=PAD_SM, pady=2)
-            self._nav_buttons["members"] = btn
+            nav_button("members", "Участники", self.on_show_members)
         if self.on_show_settings:
-            btn = ctk.CTkButton(
-                self, text="Настройки", command=self.on_show_settings, corner_radius=BTN_RADIUS, height=36,
-                fg_color=("gray70", "gray30"), hover_color=("gray65", "gray35"), anchor="w"
-            )
-            btn.pack(fill="x", padx=PAD_SM, pady=2)
-            self._nav_buttons["settings"] = btn
+            nav_button("settings", "Настройки", self.on_show_settings)
         if self.on_show_log:
-            btn_log = ctk.CTkButton(
-                self, text="Лог", command=self._on_log_click, corner_radius=BTN_RADIUS, height=36,
-                fg_color=("gray70", "gray30"), hover_color=("gray65", "gray35"), anchor="w"
-            )
-            btn_log.pack(fill="x", padx=PAD_SM, pady=2)
-            self._nav_buttons["log"] = btn_log
-        spacer = ctk.CTkFrame(self, fg_color="transparent")
-        spacer.pack(fill="both", expand=True)
-        bottom = ctk.CTkFrame(self, fg_color="transparent")
-        bottom.pack(side="bottom", fill="x", padx=PAD_SM, pady=PAD_SM)
+            nav_button("log", "Лог", self._on_log_click)
+        self.btn_chats = self._nav_buttons["chats"]
+
+        self.bottom = ctk.CTkFrame(self, fg_color="transparent")
+        place(self.bottom, padx=PAD_SM, pady=PAD_SM)
         if self.on_clear_cache:
-            ctk.CTkButton(bottom, text="Сбросить кэш", command=self.on_clear_cache, corner_radius=BTN_RADIUS, height=32, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=2)
+            ctk.CTkButton(self.bottom, text="Сбросить кэш", command=self.on_clear_cache, corner_radius=BTN_RADIUS, height=32, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=2)
         if self.on_logout:
-            ctk.CTkButton(bottom, text="Выйти из аккаунта", command=self.on_logout, corner_radius=BTN_RADIUS, height=32, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=2)
-        ctk.CTkButton(bottom, text="Удалить аккаунт", command=self._remove_current_account, corner_radius=BTN_RADIUS, height=32, fg_color=("gray55", "gray40")).pack(fill="x", pady=2)
+            ctk.CTkButton(self.bottom, text="Выйти из аккаунта", command=self.on_logout, corner_radius=BTN_RADIUS, height=32, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=2)
+        ctk.CTkButton(self.bottom, text="Удалить аккаунт", command=self._remove_current_account, corner_radius=BTN_RADIUS, height=32, fg_color=("gray55", "gray40")).pack(fill="x", pady=2)
         if self.on_quit:
-            ctk.CTkButton(bottom, text="Выход", command=self.on_quit, corner_radius=BTN_RADIUS, height=36, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=(4, 0))
+            ctk.CTkButton(self.bottom, text="Выход", command=self.on_quit, corner_radius=BTN_RADIUS, height=36, fg_color=("gray60", "gray35"), hover_color=("gray50", "gray40")).pack(fill="x", pady=(4, 0))
+
+        # В низком окне профиль сворачивается до имени и статуса: нижние кнопки и разделы важнее аватарки.
+        self._compact_widgets = (self._sep_top, self.avatar_frame, self.username_label, self.phone_label)
+        self.bind("<Configure>", self._on_resize, add="+")
+
+    def _on_resize(self, event=None):
+        # Сколько нужно по высоте, когда видно всё, а список аккаунтов ужат до минимума. Считаем каждый раз:
+        # подписи профиля меняют высоту, когда приходят данные аккаунта.
+        self._full_height = sum(
+            (self._apply_widget_scaling(ACCOUNTS_MIN_HEIGHT) if widget is self.accounts_scroll
+             else widget.winfo_reqheight()) + self._apply_widget_scaling(pad)
+            for widget, pad in self._placed
+        )
+        compact = self.winfo_height() < self._full_height
+        if compact == self._compact:
+            return
+        self._compact = compact
+        for widget in self._compact_widgets:
+            if compact:
+                widget.grid_remove()
+            else:
+                widget.grid()
 
     def _on_chats_click(self):
         if self.on_show_chats:
@@ -289,6 +314,7 @@ class SidebarFrame(ctk.CTkFrame):
 
     def update_profile(self, me_dict, session=None):
         """Обновить блок профиля из словаря get_me."""
+        self.after_idle(self._on_resize)  # подписи меняют высоту: пересчитать, помещается ли профиль целиком
         if session is not None:
             self.set_account(session)
         for w in self.avatar_frame.winfo_children():

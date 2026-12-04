@@ -4,7 +4,7 @@
 
 ## Что это
 
-tg-deleter (ранее TG-Deleter): десктопное приложение на Python (CustomTkinter, Pyrogram) для удаления собственных сообщений в Telegram, управления участниками чатов и выгрузки чатов на диск; есть режим CLI и образ Docker (только CLI). Интерфейс на русском, в README английская и русская версии. Версия `0.9.0-beta.1` (`VERSION`, `core.py`, `ui/__init__.py`, `pyproject.toml` как `0.9.0b1`). Публичный репо, ветка `main`. Лицензия PolyForm Noncommercial 1.0.0: source-available, не open source.
+tg-deleter (ранее TG-Deleter): десктопное приложение на Python (CustomTkinter, Pyrogram) для удаления собственных сообщений в Telegram, управления участниками чатов и выгрузки чатов на диск; есть режим CLI и образ Docker (только CLI). Интерфейс на русском, в README английская и русская версии. Версия `0.9.0-beta.2` (`VERSION`, `core.py`, `ui/__init__.py`, `pyproject.toml` как `0.9.0b2`). Публичный репо, ветка `main`. Лицензия PolyForm Noncommercial 1.0.0: source-available, не open source.
 
 История репозитория собрана заново перед открытием: из тестовых фикстур и первых коммитов убраны данные реального аккаунта, хэши коммитов не совпадают с прежним приватным репо.
 

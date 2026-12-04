@@ -18,6 +18,7 @@ from core import (
     get_api_config,
 )
 from ui.theme import PAD, PAD_SM, RADIUS, BTN_RADIUS, ACCENT, ACCENT_HOVER, font
+from ui.widgets import PlaceholderEntry
 
 
 class SettingsFrame(ctk.CTkFrame):
@@ -50,13 +51,13 @@ class SettingsFrame(ctk.CTkFrame):
         ctk.CTkLabel(row1, text="API ID (число):", width=120, anchor="w").pack(side="left", padx=(0, PAD_SM))
         api_cfg = get_api_config()
         self.api_id_var = ctk.StringVar(value=str(api_cfg.get("api_id") or ""))
-        self.api_id_entry = ctk.CTkEntry(row1, textvariable=self.api_id_var, width=200, placeholder_text="Например: 12345678")
+        self.api_id_entry = PlaceholderEntry(row1, textvariable=self.api_id_var, width=200, placeholder_text="Например: 12345678")
         self.api_id_entry.pack(side="left")
         row2 = ctk.CTkFrame(inner, fg_color="transparent")
         row2.pack(fill="x", pady=(PAD_SM, 0))
         ctk.CTkLabel(row2, text="API Hash:", width=120, anchor="w").pack(side="left", padx=(0, PAD_SM))
         self.api_hash_var = ctk.StringVar(value=api_cfg.get("api_hash") or "")
-        self.api_hash_entry = ctk.CTkEntry(row2, textvariable=self.api_hash_var, width=280, placeholder_text="Строка из my.telegram.org", show="*")
+        self.api_hash_entry = PlaceholderEntry(row2, textvariable=self.api_hash_var, width=280, placeholder_text="Строка из my.telegram.org", show="*")
         self.api_hash_entry.pack(side="left")
 
         ctk.CTkLabel(inner, text="Дополнительно", font=font(12, "bold"), text_color="gray").pack(anchor="w", pady=(PAD, 0))
@@ -64,7 +65,7 @@ class SettingsFrame(ctk.CTkFrame):
         row3.pack(fill="x", pady=(PAD_SM, 0))
         ctk.CTkLabel(row3, text="Лимит скана (пусто = вся история):", width=220, anchor="w").pack(side="left", padx=(0, PAD_SM))
         self.scan_limit_var = ctk.StringVar(value=str(api_cfg.get("scan_limit") or ""))
-        ctk.CTkEntry(row3, textvariable=self.scan_limit_var, width=100, placeholder_text="пусто").pack(side="left")
+        PlaceholderEntry(row3, textvariable=self.scan_limit_var, width=100, placeholder_text="пусто").pack(side="left")
         row4 = ctk.CTkFrame(inner, fg_color="transparent")
         row4.pack(fill="x", pady=(PAD_SM, 0))
         ctk.CTkLabel(row4, text="Задержка между удалениями (сек):", width=220, anchor="w").pack(side="left", padx=(0, PAD_SM))
@@ -86,7 +87,7 @@ class SettingsFrame(ctk.CTkFrame):
         row7.pack(fill="x", pady=(PAD_SM, 0))
         ctk.CTkLabel(row7, text="Лимит экспорта на чат (пусто = всё):", width=220, anchor="w").pack(side="left", padx=(0, PAD_SM))
         self.export_limit_var = ctk.StringVar(value=str(api_cfg.get("export_message_limit") or ""))
-        ctk.CTkEntry(row7, textvariable=self.export_limit_var, width=100, placeholder_text="пусто").pack(side="left")
+        PlaceholderEntry(row7, textvariable=self.export_limit_var, width=100, placeholder_text="пусто").pack(side="left")
 
         row_theme = ctk.CTkFrame(inner, fg_color="transparent")
         row_theme.pack(fill="x", pady=(PAD_SM, 0))

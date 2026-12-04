@@ -14,6 +14,7 @@ import webbrowser
 
 import customtkinter as ctk
 
+from ui.plural import in_chats
 from ui.theme import (
     PAD,
     PAD_SM,
@@ -146,8 +147,8 @@ class AdminsDialog(ctk.CTkToplevel):
         if stopped:
             subtitle = "Поиск остановлен, список неполный."
         elif self._admins:
-            subtitle = ("Прав у вас нет в %s чат(ах). Напишите этим людям — "
-                        "клик по строке откроет личку." % chats_count)
+            subtitle = ("Прав у вас нет %s. Напишите этим людям — "
+                        "клик по строке откроет личку." % in_chats(chats_count))
         else:
             subtitle = "Администраторов с правом удалять найти не удалось."
         ctk.CTkLabel(head, text=subtitle, font=font(12), text_color=TEXT_MUTED, anchor="w").pack(fill="x", pady=(2, 0))
