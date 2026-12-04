@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.9.0-beta.2] — 2026-12-04
 
-Layout and wording fixes found while taking screenshots of the real window.
+Layout and wording fixes found while taking screenshots of the real window, and a rebuilt `.exe` that no longer
+carries the path of its build folder.
 
 ### Fixed
 - **Sidebar buttons disappeared in a window shorter than about 1170 px.** «Сбросить кэш», «Выйти из аккаунта»,
@@ -46,6 +47,24 @@ Layout and wording fixes found while taking screenshots of the real window.
 - One word for one feature: the export controls say «Экспорт» (was «Бекап»): «Экспорт медиа», «Экспортировать
   выбранные», «Экспорт: чаты 1/4, …» in the status line
 - «Аудио/voice» is now «Аудио и голосовые»
+
+### Security
+- **The `.exe` of 0.9.0-beta.1 carried the path of the folder it was built in.** `build_exe.py` added the whole
+  `customtkinter` package folder as data, `__pycache__` included, and each of those 43 `.pyc` files holds the
+  absolute path of the build folder (a temporary folder inside the Windows user profile). No keys, sessions or chat
+  data were in the file. The build now takes only the data files of customtkinter (`--collect-data`): the same 10
+  theme, font and icon files, no `.pyc`
+- New `tools/check_exe.py` unpacks every entry of the built `.exe` and every module of its PYZ and looks for the
+  home folder, the project folder, bundled `.pyc` files and absolute file names. `build_exe.py` runs it after each
+  build and fails if anything is found. The check before the first release searched the raw bytes and the PYZ
+  only, so it missed the compressed data entries
+
+### Documentation
+- README is in Russian by default (`README.md`); the English one is `README.en.md` (it was `README.md` in English
+  plus `README.ru.md`). Both start with the download steps and screenshots
+- New guide to every mode, the terminal, Docker and your own `.exe`: `docs/GUIDE.md` and `docs/GUIDE.en.md`
+- Screenshots in `docs/img/` are taken from the real window by `tools/make_screenshots.py` on invented accounts
+  and chats
 
 ## [0.9.0-beta.1] — 2026-12-03
 
